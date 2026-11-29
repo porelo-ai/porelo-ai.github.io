@@ -1,7 +1,10 @@
 # Internal
 
-How Porelo itself is made: the tools its repositories build and test with, and the rules of the project as a whole.
-Nothing here is needed to use Porelo; it is for someone who wants to work on it.
+How Porelo itself is made, for someone who wants to work on it.
+
+- **The tools** its repositories build and test with.
+- **The rules** of the project as a whole.
+- **Nothing here is needed to use Porelo.**
 
 For example, before a change goes in, the build checks that every download a workflow makes is pinned by its
 checksum, and the acceptance tests run on a test machine the build tools rent for an hour.

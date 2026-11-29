@@ -1,8 +1,9 @@
 # Messaging
 
-The tasks of one project can talk to each other, and you can talk to them: they meet in the project's room, a chat
-room that any Matrix chat app, such as Element, can open. Every message an agent writes passes a filter first, so
-that an agent cannot send your data out hidden in a message.
+The tasks of one project can talk to each other, and you can talk to them.
+
+- **They meet in the project's room**, a chat room that any Matrix chat app, such as Element, can open.
+- **Every message an agent writes passes a filter first**, so an agent cannot send your data out hidden in a message.
 
 For example, one task writes the code and another reviews it: the first writes "ready for review" in the room, the
 second answers there with what it found, and you read along and step in with a line of your own.

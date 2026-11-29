@@ -7,8 +7,22 @@
 
 The documentation of every part of Porelo as one site: **<https://porelo-ai.github.io>**.
 
-Nothing here is written by hand except how the site is put together. Each repository keeps its documentation in
-its own `doc/`, where its code is, and checks it there; this repository only collects it.
+- **Each repository keeps its documentation in its own `doc/`**, where its code is, and checks it there.
+- **This repository only collects it**; written here are only how the site is put together, its home page and the
+  tabs' overviews.
+- **On the site within the hour:** a page added to porelo's `doc/` appears in porelo's tab within the hour of its
+  push.
+
+## Building it on your own computer
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install --no-deps --require-hashes -r build/requirements.txt
+.venv/bin/python build/assemble.py --out /tmp/site                     # from GitHub, as the workflow does
+.venv/bin/python build/assemble.py --out /tmp/site --local core=../porelo --project-yml ../porelo-project/project.yml
+.venv/bin/zensical serve --config-file /tmp/site/mkdocs.yml
+```
+
+`--local NAME=PATH` takes a repository from a checkout instead of GitHub, to see a change before it is pushed.
 
 ## How the site is built
 
@@ -32,18 +46,8 @@ reads the `mkdocs.yml` the collector writes; the theme is Material's, by configu
 light or dark as the reader's system says, and tables that wrap. A tab that shows more than one repository opens on
 an overview: its text is `doc/groups/<tab>.md` here, a page that says what the group is for, how its parts are
 installed and, last, how it works, and the collector puts a line per repository with its description from
-`project.yml` where the page's `<!-- the repositories -->` stands.
-
-## Building it on your own computer
-
-```sh
-python3 -m venv .venv && .venv/bin/pip install --no-deps --require-hashes -r build/requirements.txt
-.venv/bin/python build/assemble.py --out /tmp/site                     # from GitHub, as the workflow does
-.venv/bin/python build/assemble.py --out /tmp/site --local core=../porelo --project-yml ../porelo-project/project.yml
-.venv/bin/zensical serve --config-file /tmp/site/mkdocs.yml
-```
-
-`--local NAME=PATH` takes a repository from a checkout instead of GitHub, to see a change before it is pushed.
+`project.yml` where the page's `<!-- the repositories -->` stands. The home page's text is `doc/home.md`, in the same
+order; the collector puts a way in for each kind of reader and the table of the parts at its two markers.
 
 ## What the workflow may do
 

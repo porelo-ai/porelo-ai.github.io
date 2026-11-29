@@ -1,8 +1,9 @@
 # User interfaces
 
-Porelo works from the command line, and these give you the same without a terminal. The window shows your tasks,
-starts and stops them and lets you review what an agent wants to hand back. The IntelliJ plugin brings that review
-into the IDE you already work in.
+Porelo works from the command line; these give you the same without a terminal.
+
+- **The window** shows your tasks, starts and stops them, and lets you review what an agent wants to hand back.
+- **The IntelliJ plugin** brings that review into the IDE you already work in.
 
 For example, an agent has finished a change: the window shows it waiting, you read its diff and approve it, and only
 then does it reach your repository. In IntelliJ, a notice says that it waits, and the diff opens in IntelliJ's own

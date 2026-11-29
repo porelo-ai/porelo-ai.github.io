@@ -222,8 +222,12 @@ class AssembleTest(unittest.TestCase):
         self.assertIn("[How it works](core/how-it-works.md)", text)
         self.assertIn("[Porelo in a company](core/corporate-security.md)", text)
         self.assertNotIn("If you want to build it with us", text, "hidden while porelo-project has no contributing page")
-        self.assertLess(text.index("Crazy chicken"), text.index("If you have thirty seconds"))
-        self.assertLess(text.index("If you have thirty seconds"), text.index("Porelo runs AI coding agents"))
+        # What Porelo is and how to install it come first, then the ways in, then the parts.
+        self.assertLess(text.index("Crazy chicken"), text.index("## How to install it"))
+        self.assertLess(text.index("## How to install it"), text.index("If you have thirty seconds"))
+        self.assertLess(text.index("If you have thirty seconds"), text.index("| Part | What it is |"))
+        self.assertNotIn(assemble.WAYS_MARKER, text)
+        self.assertNotIn(assemble.PARTS_MARKER, text)
 
         pages["porelo-project"].append("contributing.md")
         self.assertIn("[Contributing](porelo-project/contributing.md)", home(), "shown once the page is there")

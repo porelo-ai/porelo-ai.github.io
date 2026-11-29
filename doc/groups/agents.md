@@ -1,9 +1,10 @@
 # Agents
 
 An agent is the AI coding assistant that does the work inside a Porelo task: Claude Code, Pi, Codex and the others.
-Porelo itself contains none of them. Each comes as a small package of its own, the agent's adapter, which tells
-Porelo how to install that assistant into a task and how to drive it there. You install the adapters for the
-assistants you want to use, and choose one when you start a task.
+
+- **Porelo contains none of them**: each comes as a small package of its own, the agent's adapter.
+- **The adapter tells Porelo** how to install its assistant into a task and how to drive it there.
+- **You install the adapters you want**, and choose one when you start a task.
 
 For example, with the adapters for Claude Code and Pi installed, `porelo task start --agent claude` runs Claude Code,
 and `porelo task start --agent pi` runs Pi on the same repository, in the same kind of locked-down container.

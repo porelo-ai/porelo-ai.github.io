@@ -369,7 +369,7 @@ def assemble(out, project, local):
     return built
 
 
-# A way in for each kind of reader, under the maturity graphic (approved 2026-10-09). An entry shows only
+# A way in for each kind of reader, after what Porelo is and how to install it. An entry shows only
 # when its page is among the parts taken: a link to a page a repository does not have yet would fail the strict build,
 # and the entry appears by itself once the page is pushed.
 WAYS_IN = [
@@ -393,18 +393,27 @@ def ways_in(docs):
     return lines
 
 
-def landing(built, docs):
-    lines = ["# Porelo", "",
-             '<img src="images/crazy-chicken.svg" width="350" alt="Crazy chicken - just hatched">', "",
-             "> **Crazy chicken - just hatched.** Interfaces, formats and even the purpose may change any day. Use it",
-             "> only to try ideas, never to build on.", ""] + ways_in(docs) + [
-             "Porelo runs AI coding agents in containers they cannot leave. This site holds the documentation of",
-             "every part of it, each taken from its own repository.", "",
-             "| Part | What it is | Taken from |", "|---|---|---|"]
+# The home page's text, read and changed as a page: what Porelo is, how to install it, then the collector's ways in and
+# the parts at their markers.
+HOME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "doc", "home.md")
+
+WAYS_MARKER = "<!-- ways in -->"
+PARTS_MARKER = "<!-- the parts -->"
+
+
+def landing(built, docs, home=None):
+    source = home or HOME
+    with open(source, encoding="utf-8") as read:
+        text = read.read()
+    for marker in (WAYS_MARKER, PARTS_MARKER):
+        if text.count(marker) != 1:
+            raise SystemExit(f"{os.path.relpath(source)} must hold the line {marker} once")
+    lines = ["| Part | What it is | Taken from |", "|---|---|---|"]
     for part in built:
-        source = f"`{part['ref']}` at `{part['commit'][:12]}`"
-        lines.append(f"| [{part['name']}]({part['first']}) | {part['description']} | {source} |")
-    return "\n".join(lines) + "\n"
+        source_ref = f"`{part['ref']}` at `{part['commit'][:12]}`"
+        lines.append(f"| [{part['name']}]({part['first']}) | {part['description']} | {source_ref} |")
+    text = text.replace(WAYS_MARKER, "\n".join(ways_in(docs)).rstrip("\n"))
+    return text.replace(PARTS_MARKER, "\n".join(lines))
 
 
 def main():

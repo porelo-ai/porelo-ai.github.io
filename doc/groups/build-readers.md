@@ -1,8 +1,9 @@
 # Build readers
 
-When an agent pushes its work, your build server builds it somewhere the agent cannot see. A build reader lets the
-agent see how that build went: whether it passed, and if not, the log of the job that failed, so the agent can fix
-it without you copying the error over.
+A build reader lets an agent see how the build of its push went, on a build server it cannot see itself.
+
+- **Whether it passed**, and if not, **the log of the job that failed**.
+- **The agent fixes it itself**, without you copying the error over.
 
 For example, an agent's push breaks a test on GitHub Actions: Porelo asks the build reader about that commit and
 hands the agent the failed job's log, and the agent's next push fixes the test.
