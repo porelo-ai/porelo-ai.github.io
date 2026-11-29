@@ -116,6 +116,20 @@ class RelinkedTest(unittest.TestCase):
         self.assertEqual(assemble.relinked(text, "/r/doc/page.md", "/r/doc", "porelo", "0" * 40), text)
 
 
+    def test_a_link_to_the_decisions_points_at_the_repository(self):
+        commit = "0" * 40
+        text = "[why](decisions.md#d12) [also](./decisions.md) [kept](faq.md)"
+
+        self.assertEqual(assemble.relinked(text, "/r/doc/page.md", "/r/doc", "porelo", commit),
+                         f"[why](https://github.com/porelo-ai/porelo/blob/{commit}/doc/decisions.md#d12) "
+                         f"[also](https://github.com/porelo-ai/porelo/blob/{commit}/doc/decisions.md) [kept](faq.md)")
+
+    def test_only_the_decisions_at_the_top_of_doc_are_left_out(self):
+        text = "[a](sub/decisions.md)"
+
+        self.assertEqual(assemble.relinked(text, "/r/doc/page.md", "/r/doc", "porelo", "0" * 40), text)
+
+
 class FetchTest(unittest.TestCase):
 
     def test_takes_the_default_branch_even_when_a_release_is_tagged(self):
@@ -135,6 +149,41 @@ class FetchTest(unittest.TestCase):
 
         self.assertEqual(taken["commit"], head)
         self.assertEqual(taken["ref"], "main")
+
+
+class LeftOutTest(unittest.TestCase):
+
+    def test_the_decisions_leave_the_nav_and_a_section_that_held_only_them(self):
+        nav = ["index.md", {"Decisions": "decisions.md"}, {"More": ["faq.md", "decisions.md"]},
+               {"Only": ["decisions.md"]}]
+
+        self.assertEqual(assemble.without_left_out(nav), ["index.md", {"More": ["faq.md"]}])
+
+    def test_a_section_without_a_nav_leaves_the_decisions_out(self):
+        with tempfile.TemporaryDirectory() as checkout:
+            os.makedirs(os.path.join(checkout, "doc"))
+            for page in ("index.md", "decisions.md", "faq.md"):
+                open(os.path.join(checkout, "doc", page), "w", encoding="utf-8").close()
+
+            self.assertEqual(assemble.nav_of(checkout, "core"), ["core/index.md", "core/faq.md"])
+
+    def test_the_site_holds_no_decisions_page(self):
+        def readable(name, url, where):
+            os.makedirs(os.path.join(where, "doc"))
+            for page, text in (("index.md", f"# {name}\n\n[why](decisions.md)\n"), ("decisions.md", "# D\n")):
+                with open(os.path.join(where, "doc", page), "w", encoding="utf-8") as file:
+                    file.write(text)
+            return {"name": name, "ref": "main", "commit": "0" * 40}
+
+        parts = [("porelo-project", "https://github.com/porelo-ai/porelo-project.git", "")]
+        with tempfile.TemporaryDirectory() as out, \
+                mock.patch.object(assemble, "parts", return_value=parts), \
+                mock.patch.object(assemble, "fetch", side_effect=readable):
+            assemble.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
+            docs = os.path.join(out, "site", "docs", "porelo-project")
+            self.assertEqual(sorted(os.listdir(docs)), ["index.md"])
+            with open(os.path.join(docs, "index.md"), encoding="utf-8") as file:
+                self.assertIn("https://github.com/porelo-ai/porelo-project/blob/", file.read())
 
 
 class AssembleTest(unittest.TestCase):

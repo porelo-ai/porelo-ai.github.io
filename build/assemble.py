@@ -236,8 +236,17 @@ LINK = re.compile(r"(\]\()([^)\s]+)(\))")
 HTML_LINK = re.compile(r"""(<[a-zA-Z][^>]*?\s(?:src|href)=")([^"]+)(")""")
 
 
+# A repository's decisions stay in the repository: the site leaves the page out and links it there.
+LEFT_OUT = "decisions.md"
+
+
+def left_out(path, doc):
+    return os.path.normpath(path) == os.path.normpath(os.path.join(doc, LEFT_OUT))
+
+
 def relinked(text, page, doc, repository, commit):
-    """Links that leave doc/ point at the file in the repository, at the commit the section was built from."""
+    """Links that leave doc/, or reach a page the site leaves out, point at the file in the repository, at the commit
+    the section was built from."""
 
     def one(match):
         target = match.group(2)
@@ -245,7 +254,8 @@ def relinked(text, page, doc, repository, commit):
             return match.group(0)
         path, _, anchor = target.partition("#")
         resolved = os.path.normpath(os.path.join(os.path.dirname(page), path))
-        if resolved == os.path.normpath(doc) or resolved.startswith(os.path.normpath(doc) + os.sep):
+        inside = resolved == os.path.normpath(doc) or resolved.startswith(os.path.normpath(doc) + os.sep)
+        if inside and not left_out(resolved, doc):
             return match.group(0)
         relative = os.path.relpath(resolved, os.path.dirname(doc))
         return (f"{match.group(1)}https://github.com/{ORG}/{repository}/blob/{commit}/{relative}"
@@ -269,12 +279,25 @@ def nav_of(checkout, name):
         with open(own, encoding="utf-8") as file:
             config = yaml.load(file, Loader=yaml.BaseLoader) or {}
         if config.get("nav"):
-            return prefixed(config["nav"], name)
-    pages = sorted(page for page in os.listdir(os.path.join(checkout, "doc")) if page.endswith(".md"))
+            return prefixed(without_left_out(config["nav"]), name)
+    pages = sorted(page for page in os.listdir(os.path.join(checkout, "doc")) if page.endswith(".md")
+                   and page != LEFT_OUT)
     if "index.md" in pages:
         pages.remove("index.md")
         pages.insert(0, "index.md")
     return [f"{name}/{page}" for page in pages]
+
+
+def without_left_out(nav):
+    """The nav with every entry for the left-out page taken out, and a section that held only it."""
+    if isinstance(nav, str):
+        return None if nav == LEFT_OUT else nav
+    if isinstance(nav, list):
+        kept = [entry for entry in (without_left_out(entry) for entry in nav) if entry not in (None, [], {})]
+        return kept
+    kept = {title: entry for title, entry in ((title, without_left_out(entry)) for title, entry in nav.items())
+            if entry not in (None, [], {})}
+    return kept or None
 
 
 def first_page(nav):
@@ -332,6 +355,8 @@ def assemble(out, project, local):
         for root, _, files in os.walk(doc):
             for file in files:
                 source = os.path.join(root, file)
+                if left_out(source, doc):
+                    continue
                 target = os.path.join(docs, name, os.path.relpath(source, doc))
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 if file.endswith(".md"):

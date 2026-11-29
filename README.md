@@ -36,6 +36,8 @@ python3 -m venv .venv && .venv/bin/pip install --no-deps --require-hashes -r bui
   its other pages by name. Only pages and images are taken from `doc/`.
 - **A link that leaves `doc/`** (to the README, to a source file) points at that file in its repository, at the
   commit the section was built from.
+- **A repository's decisions stay in the repository:** `doc/decisions.md` is left out of the site and its `nav`, and
+  a link to it points at that file in its repository, the same way.
 - **When:** every night and by hand, always; every hour, only when a default branch moved since what the site
   shows (`parts.json` on the site says what that is).
 
