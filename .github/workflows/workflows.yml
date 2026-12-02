@@ -15,10 +15,12 @@ jobs:
     check:
         name: Workflow check
         runs-on: ubuntu-24.04
-        timeout-minutes: 10
+        # One fetch may be tried again for 15 minutes.
+        timeout-minutes: 30
         outputs:
             wrapper: ${{ steps.wrapper.outputs.cache-primary-key }}
             repository: ${{ steps.repository.outputs.cache-primary-key }}
+            graalvm: ${{ steps.graalvm.outputs.cache-primary-key }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -41,27 +43,24 @@ jobs:
                   path: ~/.m2/repository
                   key: maven-repository-${{ runner.os }}-${{ hashFiles('build/pom.xml') }}
 
+            # Keyed by the tools' version and the task image's file, which names the same pin; what is taken from it is
+            # checked against its digest.
+            - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              id: graalvm
+              with:
+                  path: ~/.cache/porelo-pinned/graalvm
+                  key: pinned-graalvm-${{ runner.os }}-${{ hashFiles('build/pom.xml', 'porelo.yml') }}
+
             # The same shared tools and pinned GraalVM as the Shared rules check.
             - name: The shared build tools and the pinned GraalVM
               run: |
                   set -eu
                   [ -n "${JAVA_HOME_25_X64:-}" ] || { echo "::error::this runner has no Java 25 (JAVA_HOME_25_X64)"; exit 1; }
                   export JAVA_HOME="$JAVA_HOME_25_X64"
-                  # The wrapper fetches its Maven once, checks it against distributionSha256Sum and installs it only whole, so
-                  # asking it again after a failed fetch is a retry; a cached one answers at once.
-                  for attempt in 1 2 3 4 5; do
-                      if ./mvnw -B -q --version >/dev/null; then
-                          break
-                      fi
-                      if [ "$attempt" = 5 ]; then
-                          echo "::error::the wrapper could not fetch its Maven in 5 attempts"
-                          exit 1
-                      fi
-                      echo "::warning::the wrapper's Maven did not arrive (attempt $attempt); trying again"
-                      sleep $((attempt * 10))
-                  done
+                  bash .github/actions/porelo-fetch/wrapper-dist.sh maven
                   ./mvnw -B -q -f build/pom.xml dependency:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/tools-cp.txt"
-                  "$JAVA_HOME/bin/java" -cp "$(cat "$RUNNER_TEMP/tools-cp.txt")" org.fuin.porelo.machines.Main jdk --github
+                  "$JAVA_HOME/bin/java" -cp "$(cat "$RUNNER_TEMP/tools-cp.txt")" org.fuin.porelo.machines.Main \
+                      jdk --github --cache "$HOME/.cache/porelo-pinned/graalvm"
 
             - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               if: steps.wrapper.outputs.cache-hit != 'true'
@@ -77,6 +76,9 @@ jobs:
 
             - name: Every step pinned to a commit
               run: '"$JAVA_HOME/bin/java" -cp "$(cat "$RUNNER_TEMP/tools-cp.txt")" org.fuin.porelo.release.Main check-actions .github'
+
+            - name: Every fetch through the shared scripts
+              run: '"$JAVA_HOME/bin/java" -cp "$(cat "$RUNNER_TEMP/tools-cp.txt")" org.fuin.porelo.release.Main check-fetches'
 
             # A file that does not load, or names no trigger or no job, is a workflow GitHub would not run.
             - name: Every workflow loads, with its triggers and jobs
@@ -121,6 +123,7 @@ jobs:
                   KEEP: |
                       maven-wrapper-${{ runner.os }}- ${{ needs.check.outputs.wrapper }}
                       maven-repository-${{ runner.os }}- ${{ needs.check.outputs.repository }}
+                      pinned-graalvm-${{ runner.os }}- ${{ needs.check.outputs.graalvm }}
               run: |
                   set -euo pipefail
                   scope=(--ref "$GITHUB_REF")

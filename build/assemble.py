@@ -40,6 +40,10 @@ SITE_URL = "https://porelo-ai.github.io/"
 PROJECT_DESCRIPTION = "How Porelo is developed as one project over these repositories, and what belongs to all of them"
 
 
+# A transfer below 1 KiB/s for this long is a stall, which ends git, as in the shared download rule.
+STALL_SECONDS = 60
+
+
 def log(message):
     print(message, file=sys.stderr, flush=True)
 
@@ -52,11 +56,14 @@ def git_env():
     and GitHub refused every repository with "Duplicate header".
     """
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    settings = {"http.lowSpeedLimit": "1024", "http.lowSpeedTime": str(STALL_SECONDS)}
     token = os.environ.get("PORELO_DOCS_READ", "")
     if token:
         basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
-        env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="http.https://github.com/.extraheader",
-                   GIT_CONFIG_VALUE_0=f"AUTHORIZATION: basic {basic}")
+        settings["http.https://github.com/.extraheader"] = f"AUTHORIZATION: basic {basic}"
+    env["GIT_CONFIG_COUNT"] = str(len(settings))
+    for index, (key, value) in enumerate(settings.items()):
+        env.update({f"GIT_CONFIG_KEY_{index}": key, f"GIT_CONFIG_VALUE_{index}": value})
     return env
 
 

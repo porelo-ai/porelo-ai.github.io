@@ -1,6 +1,7 @@
 """Tests for build/assemble.py, run as `python -m unittest discover -s tests` from the repository's root."""
 
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -410,6 +411,19 @@ class MenuTest(unittest.TestCase):
         self.assertTrue(written)
         self.assertNotIn("index.md", str(config["nav"]).replace("core/index.md", ""))
         self.assertEqual(config["not_in_nav"], "/index.md")
+
+
+class GitStallTest(unittest.TestCase):
+
+    def test_a_host_that_never_answers_ends_the_call(self):
+        with socket.create_server(("127.0.0.1", 0)) as silent, \
+                mock.patch.object(assemble, "STALL_SECONDS", 2):
+            address = f"http://127.0.0.1:{silent.getsockname()[1]}/x.git"
+            # A process of its own, so a git that hangs fails the test rather than holding it.
+            hung = subprocess.run(["git", "ls-remote", address], env=assemble.git_env(), capture_output=True,
+                                  timeout=20)
+        self.assertNotEqual(0, hung.returncode)
+        self.assertIn(b"too slow", hung.stderr.lower())
 
 
 if __name__ == "__main__":

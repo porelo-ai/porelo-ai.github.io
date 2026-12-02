@@ -1,0 +1,61 @@
+# Every outside host the website's workflows fetch from.
+hosts:
+  - host: repo.maven.apache.org
+    kind: file
+    mechanism: pinned_fetch
+    pins:
+      - file: .mvn/wrapper/maven-wrapper.properties
+        url: distributionUrl
+        sha256: distributionSha256Sum
+
+  - host: repo.maven.apache.org
+    kind: registry
+    mechanism: none
+    reason: GitHub's cache holds what a build resolved; no second source exists.
+
+  - host: central.sonatype.com
+    kind: registry
+    mechanism: none
+    reason: GitHub's cache holds what a build resolved; no second source exists.
+
+  - host: pypi.org
+    kind: registry
+    mechanism: none
+    reason: GitHub's cache holds what a build resolved; no second source exists.
+
+  - host: files.pythonhosted.org
+    kind: registry
+    mechanism: none
+    reason: GitHub's cache holds what a build resolved; no second source exists.
+
+  # GraalVM, and Python where the runner's tool cache lacks it.
+  - host: github.com
+    kind: file
+    mechanism: pinned_fetch
+    reason: porelo-machines holds GraalVM's pin and its second source; setup-python fetches Python itself, by its own manifest.
+
+  - host: api.github.com
+    kind: api
+    mechanism: none
+    reason: The project file the site is built from and the caches the workflows prune, which no other host holds.
+
+  # Git reads of the repositories.
+  - host: github.com
+    kind: api
+    mechanism: none
+    reason: The repositories the site is built from, which no other host holds.
+
+  # The task image's base and packages.
+  - host: registry-1.docker.io
+    kind: image
+    mechanism: none
+    reason: Porelo pulls the task image's base itself, by digest; no workflow fetches it.
+
+  - host: deb.debian.org
+    kind: package
+    mechanism: none
+    reason: Porelo builds the task image from a context of its own, which holds no shared script.
+
+exempt:
+  - file: porelo.yml
+    reason: Porelo builds it from a context of its own, not the checkout, so it cannot call the shared scripts.
