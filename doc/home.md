@@ -26,6 +26,10 @@ The window, the agents and the other parts each say on their own page how they a
 
 <!-- ways in -->
 
+**If you want Porelo to work at GitHub as you**  
+[Porelo's GitHub App](github-app.md) - what it may do, how you sign in, and how to remove it; an organization
+can register [its own](github-app-own.md).
+
 ## The parts
 
 This site holds the documentation of every part of Porelo, each taken from its own repository at the commit shown.

@@ -282,6 +282,36 @@ class AssembleTest(unittest.TestCase):
         pages["porelo-project"].append("contributing.md")
         self.assertIn("[Contributing](porelo-project/contributing.md)", home(), "shown once the page is there")
 
+    def test_the_sites_own_pages_are_built_served_and_linked_from_the_home_page(self):
+        def readable(name, url, where):
+            os.makedirs(os.path.join(where, "doc"))
+            with open(os.path.join(where, "doc", "index.md"), "w", encoding="utf-8") as page:
+                page.write(f"# {name}\n")
+            return {"name": name, "ref": "main", "commit": "0" * 40}
+
+        parts = [("porelo-project", "https://github.com/porelo-ai/porelo-project.git", "")]
+        with tempfile.TemporaryDirectory() as out, \
+                mock.patch.object(assemble, "parts", return_value=parts), \
+                mock.patch.object(assemble, "fetch", side_effect=readable):
+            assemble.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
+            docs = os.path.join(out, "site", "docs")
+            for page in ("github-app.md", "github-app-own.md"):
+                self.assertTrue(os.path.isfile(os.path.join(docs, page)), page)
+            self.assertFalse(os.path.exists(os.path.join(docs, "home.md")), "the home page is index.md")
+            with open(os.path.join(docs, "index.md"), encoding="utf-8") as file:
+                home = file.read()
+            with open(os.path.join(out, "site", "mkdocs.yml"), encoding="utf-8") as file:
+                config = assemble.yaml.safe_load(file)
+
+        self.assertIn("](github-app.md)", home)
+        self.assertLess(home.index("## Where to read on"), home.index("](github-app.md)"))
+        self.assertLess(home.index("](github-app.md)"), home.index("## The parts"))
+        self.assertNotIn(assemble.WAYS_MARKER, home)
+        # Not a tab of their own, and not an "in the docs but not in nav" notice that a strict build could refuse.
+        self.assertEqual([entry for entry in config["nav"] if isinstance(entry, str)], [])
+        for page in ("github-app.md", "github-app-own.md"):
+            self.assertIn(f"/{page}", config["not_in_nav"].split(), page)
+
     def test_every_repository_read_builds(self):
         def readable(name, url, where):
             os.makedirs(os.path.join(where, "doc"))
@@ -410,7 +440,7 @@ class MenuTest(unittest.TestCase):
 
         self.assertTrue(written)
         self.assertNotIn("index.md", str(config["nav"]).replace("core/index.md", ""))
-        self.assertEqual(config["not_in_nav"], "/index.md")
+        self.assertEqual(config["not_in_nav"].split(), ["/index.md", "/github-app-own.md", "/github-app.md"])
 
 
 class GitStallTest(unittest.TestCase):

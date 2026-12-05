@@ -234,6 +234,18 @@ def overview(source, page, built, sections, described):
 # What a page shows besides its text. Anything else in doc/ - a walk's JSON, a fixture - is not for the site.
 ASSETS = (".png", ".svg", ".jpg", ".jpeg", ".gif", ".webp")
 
+# The site's own pages: every Markdown file directly under doc/ but the home page, served at the root under its own
+# name and in no tab. A further page is one more file there.
+SITE_DOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "doc")
+
+
+def site_pages(doc=None):
+    """The file names of the site's own pages, the home page apart, in order."""
+    where = doc or SITE_DOC
+    return sorted(name for name in os.listdir(where)
+                  if name.endswith(".md") and name != "home.md" and os.path.isfile(os.path.join(where, name)))
+
+
 # The maturity graphic the home page shows, kept here rather than taken from a repository the site reads.
 MATURITY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "doc", "images", "crazy-chicken.svg")
 
@@ -379,6 +391,9 @@ def assemble(out, project, local):
         taken["first"] = first_page(section)
         sections[name] = section
     unread_stops(unread)
+    own = site_pages()
+    for page in own:
+        shutil.copyfile(os.path.join(SITE_DOC, page), os.path.join(docs, page))
     with open(os.path.join(docs, "index.md"), "w", encoding="utf-8") as index:
         index.write(landing(built, docs))
     with open(os.path.join(docs, "parts.json"), "w", encoding="utf-8") as manifest:
@@ -394,8 +409,9 @@ def assemble(out, project, local):
     config = {"site_name": "Porelo", "site_url": SITE_URL, "repo_url": f"https://github.com/{ORG}",
               "docs_dir": "docs", "site_dir": "site", "theme": THEME, "plugins": ["search"],
               "markdown_extensions": ["tables", "admonition", "attr_list", {"toc": {"permalink": True}}],
-              # The landing page is the site's root, where the title leads, and no tab of its own.
-              "strict": True, "not_in_nav": "/index.md", "nav": nav}
+              # The landing page is the site's root, where the title leads, and no tab of its own; the site's own
+              # pages are reached from it, in no tab either.
+              "strict": True, "not_in_nav": "\n".join(["/index.md", *(f"/{page}" for page in own)]), "nav": nav}
     with open(os.path.join(out, "mkdocs.yml"), "w", encoding="utf-8") as file:
         yaml.safe_dump(config, file, sort_keys=False, allow_unicode=True)
     return built
