@@ -32,6 +32,8 @@ class OverviewTextsTest(unittest.TestCase):
         with open(HOME, encoding="utf-8") as file:
             text = file.read()
         self.assertEqual((text.count(assemble.WAYS_MARKER), text.count(assemble.PARTS_MARKER)), (1, 1))
+        # The ways in come before the table of the parts.
+        self.assertLess(text.index(assemble.WAYS_MARKER), text.index(assemble.PARTS_MARKER))
 
 
 if __name__ == "__main__":

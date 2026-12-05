@@ -86,8 +86,8 @@ jobs:
             - name: No citation of an issue that goes stale
               run: '"$JAVA_HOME/bin/java" -cp "$(cat "$RUNNER_TEMP/tools-cp.txt")" org.fuin.porelo.release.Main check-citations .'
 
-            - name: The tests that read documents
-              run: python3 -m unittest discover -s tests -p 'test_documents_*.py'
+            - name: The tests that read this repository's own files
+              run: python3 -m unittest tests/test_documents_groups.py tests/test_documents_no_old_name.py
 
             # A pull request's own commits held to the shared rule on commit messages. One from outside - from another
             # repository, or opened by someone not a member - also carries its author's Signed-off-by: on each commit,

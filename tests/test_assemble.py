@@ -259,12 +259,17 @@ class AssembleTest(unittest.TestCase):
                  ("porelo-project", "https://github.com/porelo-ai/porelo-project.git", "")]
 
         def home():
-            with tempfile.TemporaryDirectory() as out, \
-                    mock.patch.object(assemble, "parts", return_value=parts), \
-                    mock.patch.object(assemble, "fetch", side_effect=readable):
-                assemble.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
-                with open(os.path.join(out, "site", "docs", "index.md"), encoding="utf-8") as file:
-                    return file.read()
+            # A home page of the test's own: the site's text may change without breaking this test.
+            with tempfile.TemporaryDirectory() as out:
+                fixture = os.path.join(out, "home.md")
+                with open(fixture, "w", encoding="utf-8") as file:
+                    file.write(f"# What it is\n\n## Install\n\n{assemble.WAYS_MARKER}\n\n{assemble.PARTS_MARKER}\n")
+                with mock.patch.object(assemble, "parts", return_value=parts), \
+                        mock.patch.object(assemble, "fetch", side_effect=readable), \
+                        mock.patch.object(assemble, "HOME", fixture):
+                    assemble.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
+                    with open(os.path.join(out, "site", "docs", "index.md"), encoding="utf-8") as file:
+                        return file.read()
 
         text = home()
         self.assertIn("**If you have thirty seconds**", text)
@@ -272,9 +277,9 @@ class AssembleTest(unittest.TestCase):
         self.assertIn("[How it works](core/how-it-works.md)", text)
         self.assertIn("[Porelo in a company](core/corporate-security.md)", text)
         self.assertNotIn("If you want to build it with us", text, "hidden while porelo-project has no contributing page")
-        # What Porelo is and how to install it come first, then the ways in, then the parts.
-        self.assertLess(text.index("Crazy chicken"), text.index("## How to install it"))
-        self.assertLess(text.index("## How to install it"), text.index("If you have thirty seconds"))
+        # The page's own text comes first, then the ways in at their marker, then the parts at theirs.
+        self.assertLess(text.index("# What it is"), text.index("## Install"))
+        self.assertLess(text.index("## Install"), text.index("If you have thirty seconds"))
         self.assertLess(text.index("If you have thirty seconds"), text.index("| Part | What it is |"))
         self.assertNotIn(assemble.WAYS_MARKER, text)
         self.assertNotIn(assemble.PARTS_MARKER, text)
@@ -375,18 +380,19 @@ class MenuTest(unittest.TestCase):
         return config, written, overviews
 
     def test_the_menu_is_a_tab_per_kind_of_part_with_each_repository_a_section(self):
-        config, _, _ = self.config(["core", "frontend", "sluice", "matrix", "claude", "pi", "omp", "buildtools",
-                                    "github", "intellij", "porelo-project"])
+        # Groups of the test's own: a repository added to the site's groups breaks nothing here. The tab porelo opens
+        # on its one part's pages; a tab with several parts on its overview; one with a single part taken, on that part.
+        groups = [("porelo", [("a", "a", "A")]),
+                  ("pair", [("b", "b label", "B"), ("c", "c", "C")]),
+                  ("half", [("d", "d", "D"), ("e", "e", "E")]),
+                  ("none", [("f", "f", "F")])]
+        with mock.patch.object(assemble, "GROUPS", groups):
+            config, _, _ = self.config(["c", "a", "d", "b"])
 
         self.assertEqual(config["nav"], [
-            {"porelo": ["core/index.md"]},
-            {"agents": ["groups/agents/index.md", {"claude code": ["claude/index.md"]}, {"pi": ["pi/index.md"]},
-                        {"omp": ["omp/index.md"]}]},
-            {"build readers": [{"github": ["github/index.md"]}]},
-            {"messaging": ["groups/messaging/index.md", {"matrix": ["matrix/index.md"]}, {"sluice": ["sluice/index.md"]}]},
-            {"ui": ["groups/ui/index.md", {"frontend": ["frontend/index.md"]}, {"intellij": ["intellij/index.md"]}]},
-            {"internal": ["groups/internal/index.md", {"buildtools": ["buildtools/index.md"]},
-                          {"porelo project": ["porelo-project/index.md"]}]},
+            {"porelo": ["a/index.md"]},
+            {"pair": ["groups/pair/index.md", {"b label": ["b/index.md"]}, {"c": ["c/index.md"]}]},
+            {"half": [{"d": ["d/index.md"]}]},
         ])
 
     def test_a_tab_of_several_repositories_opens_on_its_text_with_a_line_per_repository(self):

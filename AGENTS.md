@@ -5,10 +5,11 @@ How the site of all Porelo documentation is put together.
 - **No page is written here**: documentation lives in the `doc/` of the repository whose code it describes, and
   this repository only collects, orders and publishes it.
 - **Before a commit, build the site** with `build/assemble.py` and `mkdocs build --strict`, as the README shows.
-- **A test that reads a document of this repository is named `test_documents_*.py`**, and those run alone with
-  `python3 -m unittest discover -s tests -p 'test_documents_*.py'`; `test_documents_tagged.py` fails when one is
-  named otherwise. Only that guard reads documents today: `tests/` writes the pages it checks into temporary
-  directories.
+- **Two tests read this repository's own files, and the Shared rules workflow runs them by name**:
+  `tests/test_documents_groups.py` (a text in `doc/groups/` for each tab that can hold several repositories, and the
+  markers of `doc/home.md` in their order) and `tests/test_documents_no_old_name.py` (no tracked file says the old
+  name). Every other test writes the pages it checks into temporary directories, so a sentence changed in a page
+  breaks no test.
 - **The shared build tools' version is in `build/pom.xml`**, which builds nothing; the Shared rules workflow takes
   them from Central by it with `./mvnw`, installs the pinned GraalVM with `porelo-machines jdk --github`, and runs
   `check-shared` and `check-citations` with it.
