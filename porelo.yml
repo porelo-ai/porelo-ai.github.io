@@ -1,4 +1,4 @@
-# The image a Porelo task builds this repository in: the site's tests, assemble.py and mkdocs, and
+# The image a Porelo task builds this repository in: the site's tests, build/site.py and mkdocs, and
 # the checks in build/.
 # Tools only, never a rule: egress, limits and the class stay the project's. Porelo reads it as this repository's
 # image at a task's start.

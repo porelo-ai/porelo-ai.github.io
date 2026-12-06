@@ -1,0 +1,19 @@
+# A way in for each kind of reader, after what Porelo is and how to install it. An entry shows only when its page is
+# among the parts taken: a link to a page a repository does not have yet would fail the strict build, and the entry
+# appears by itself once the page is pushed.
+- heading: "If you have thirty seconds"
+  title: "The elevator pitch"
+  page: "core/pitch.md"
+  what: "what Porelo is, in a few sentences to remember."
+- heading: "If you have ten minutes"
+  title: "How it works"
+  page: "core/how-it-works.md"
+  what: "the parts, and what happens when a task starts."
+- heading: "If you look after security"
+  title: "Porelo in a company"
+  page: "core/corporate-security.md"
+  what: "what a task can reach, what it never holds, and what the host guarantees."
+- heading: "If you want to build it with us"
+  title: "Contributing"
+  page: "porelo-project/contributing.md"
+  what: "how a change gets in, the rules, the licence."

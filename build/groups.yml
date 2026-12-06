@@ -1,0 +1,37 @@
+# The menu: a tab per kind of part, in this order, each repository a section in its tab's sidebar under its label. Here
+# and not in project.yml, which is a Porelo project file with no field for groups. A tab alone in its group shows its
+# pages directly, with no section between. A repository with pages that no group names gets a tab of its own after
+# these, so a new one is never lost.
+# A tab that shows more than one repository opens on an overview of its own: its text is doc/groups/<tab>.md, and the
+# collector puts a line per repository, with its title and its description from project.yml, where the file's
+# repositories marker stands. Each member is a repository's name, its menu label and its title.
+- tab: "porelo"
+  members:
+    - {name: "core", label: "porelo", title: "Porelo"}
+- tab: "agents"
+  members:
+    - {name: "claude", label: "claude code", title: "Claude Code"}
+    - {name: "pi", label: "pi", title: "Pi"}
+    - {name: "omp", label: "omp", title: "Oh My Pi"}
+    - {name: "codex", label: "codex", title: "Codex"}
+    - {name: "agy", label: "agy", title: "Antigravity"}
+- tab: "build readers"
+  members:
+    - {name: "github", label: "github", title: "GitHub and Forgejo"}
+    - {name: "bitbucket", label: "bitbucket", title: "Bitbucket"}
+    - {name: "jenkins", label: "jenkins", title: "Jenkins"}
+- tab: "messaging"
+  members:
+    - {name: "matrix", label: "matrix", title: "Matrix"}
+    - {name: "sluice", label: "sluice", title: "Sluice"}
+- tab: "ui"
+  members:
+    - {name: "frontend", label: "frontend", title: "The window"}
+    - {name: "intellij", label: "intellij", title: "IntelliJ"}
+- tab: "host"
+  members:
+    - {name: "host", label: "host", title: "Host"}
+- tab: "internal"
+  members:
+    - {name: "buildtools", label: "buildtools", title: "Build tools"}
+    - {name: "porelo-project", label: "porelo project", title: "Porelo project"}

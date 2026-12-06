@@ -1,5 +1,6 @@
-"""Tests for build/assemble.py, run as `python -m unittest discover -s tests` from the repository's root."""
+"""Tests for the site's build modules, run as `python -m unittest discover -s tests` from the repository's root."""
 
+import importlib.util
 import os
 import socket
 import subprocess
@@ -9,7 +10,18 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "build"))
-import assemble  # noqa: E402
+import nav as navigation  # noqa: E402
+import links  # noqa: E402
+import pages as made  # noqa: E402
+import sources  # noqa: E402
+import yaml  # noqa: E402
+
+# Not `import site`: that name is the standard library's, already loaded when the interpreter starts.
+_SPEC = importlib.util.spec_from_file_location(
+    "site_entry", os.path.join(os.path.dirname(__file__), "..", "build", "site.py"))
+site = importlib.util.module_from_spec(_SPEC)
+sys.modules["site_entry"] = site
+_SPEC.loader.exec_module(site)
 
 HEADER = "http.https://github.com/.extraheader"
 
@@ -26,7 +38,7 @@ class GitTest(unittest.TestCase):
             os.chdir(checkout)
             try:
                 with mock.patch.dict(os.environ, {"PORELO_DOCS_READ": "ours"}):
-                    sent = assemble.git("config", "--get-all", HEADER).splitlines()
+                    sent = sources.git("config", "--get-all", HEADER).splitlines()
             finally:
                 os.chdir(here)
         self.assertEqual(len(sent), 1, sent)
@@ -44,33 +56,33 @@ class PartsTest(unittest.TestCase):
                        "site": {"central": "git@github.com:porelo-ai/porelo-ai.github.io.git"},
                        "buildtools": {"central": "git@github.com:porelo-ai/porelo-buildtools.git"}}}
 
-        self.assertEqual([name for name, _, _ in assemble.parts(project)],
+        self.assertEqual([name for name, _, _ in sources.parts(project)],
                          ["core", "frontend", "buildtools", "porelo-project"])
 
     def test_each_repository_is_read_from_its_central_address_in_https_form(self):
         project = {"repositories": {"core": {"central": "git@github.com:porelo-ai/porelo.git"}}}
 
-        self.assertEqual(dict((name, url) for name, url, _ in assemble.parts(project))["core"],
+        self.assertEqual(dict((name, url) for name, url, _ in sources.parts(project))["core"],
                          "https://github.com/porelo-ai/porelo.git")
 
     def test_every_spelling_of_a_github_address_reads_as_one(self):
         for address in ("git@github.com:porelo-ai/porelo.git", "https://github.com/porelo-ai/porelo",
                         "https://github.com/porelo-ai/porelo.git/", "ssh://git@github.com/porelo-ai/porelo.git",
                         "ssh://git@github.com:22/porelo-ai/porelo", "Git@GitHub.com:Porelo-AI/Porelo.GIT"):
-            self.assertEqual(assemble.https(address), "https://github.com/porelo-ai/porelo.git", address)
+            self.assertEqual(sources.https(address), "https://github.com/porelo-ai/porelo.git", address)
         for address in ("git@gitlab.com:porelo-ai/porelo.git", "ssh://git@127.0.0.1:2222/acme/local.git", "", None):
-            self.assertIsNone(assemble.https(address), address)
+            self.assertIsNone(sources.https(address), address)
 
     def test_the_site_itself_is_left_out_however_its_address_is_spelled(self):
         project = {"repositories": {"site": {"central": "git@github.com:Porelo-AI/Porelo-AI.github.io.git"}}}
 
-        self.assertEqual([name for name, _, _ in assemble.parts(project)], ["porelo-project"])
+        self.assertEqual([name for name, _, _ in sources.parts(project)], ["porelo-project"])
 
     def test_a_project_that_lists_no_repository_fails_the_build(self):
         # A key renamed or moved again would otherwise publish the project's own pages alone, green.
         for project in ({}, {"repositories": {}}, {"repositories": None}):
             with self.assertRaises(SystemExit, msg=str(project)):
-                assemble.parts(project)
+                sources.parts(project)
 
     def test_a_listed_repository_with_no_github_address_fails_the_build(self):
         # A site built from none of its repositories stayed green for days when project.yml renamed its key.
@@ -79,7 +91,7 @@ class PartsTest(unittest.TestCase):
                                     "local": {"central": "ssh://git@127.0.0.1:2222/acme/local.git"}}}
 
         with self.assertRaises(SystemExit) as stopped:
-            assemble.parts(project)
+            sources.parts(project)
         self.assertIn("frontend", str(stopped.exception.code))
         self.assertIn("local", str(stopped.exception.code))
         self.assertNotIn("core", str(stopped.exception.code))
@@ -89,10 +101,66 @@ class PartsTest(unittest.TestCase):
         project = {"project": {"description": "A hardened box an agent works in"},
                    "repositories": {"core": {"central": "git@github.com:porelo-ai/porelo.git"}}}
 
-        description = dict((name, text) for name, _, text in assemble.parts(project))["porelo-project"]
+        description = dict((name, text) for name, _, text in sources.parts(project))["porelo-project"]
 
         self.assertNotIn("hardened box", description)
         self.assertIn("repositories", description)
+
+
+class TablesTest(unittest.TestCase):
+    """The tables beside the modules stop the build, naming file and key, instead of dropping an entry silently."""
+
+    GROUPS = "- tab: a\n  members:\n    - {name: x, label: x, title: X}\n"
+    WAYS_IN = "- {heading: h, title: t, page: p.md, what: w}\n"
+    THEME = ("name: material\nfeatures: [a]\npalette:\n  - {media: m, scheme: s, toggle: {icon: i, name: n}}\n")
+
+    def refused(self, reader, file, text):
+        with tempfile.TemporaryDirectory() as out:
+            path = os.path.join(out, file)
+            with open(path, "w", encoding="utf-8") as table:
+                table.write(text)
+            with self.assertRaises(SystemExit) as stopped:
+                reader(path)
+        return str(stopped.exception.code)
+
+    def test_a_table_that_is_right_is_read(self):
+        # Guards the refusals below against a reader that refuses everything.
+        with tempfile.TemporaryDirectory() as out:
+            for reader, text in ((made.read_groups, self.GROUPS), (made.read_ways_in, self.WAYS_IN),
+                                 (site.read_theme, self.THEME)):
+                path = os.path.join(out, "table.yml")
+                with open(path, "w", encoding="utf-8") as table:
+                    table.write(text)
+                self.assertTrue(reader(path))
+
+    def test_a_key_that_is_missing_stops_the_build_naming_file_and_key(self):
+        for reader, file, text, key in (
+                (made.read_groups, "groups.yml", self.GROUPS.replace(", label: x", ""), "label"),
+                (made.read_ways_in, "ways-in.yml", self.WAYS_IN.replace(", page: p.md", ""), "page"),
+                (site.read_theme, "theme.yml", self.THEME.replace("features: [a]\n", ""), "features")):
+            said = self.refused(reader, file, text)
+            self.assertIn(file, said)
+            self.assertIn(key, said)
+
+    def test_a_key_that_is_unknown_stops_the_build_naming_file_and_key(self):
+        # A typo such as `lable` would otherwise be a missing label here and a silently ignored key elsewhere.
+        for reader, file, text, key in (
+                (made.read_groups, "groups.yml", self.GROUPS.replace("title: X", "title: X, extra: 1"), "extra"),
+                (made.read_ways_in, "ways-in.yml", self.WAYS_IN.replace("what: w", "what: w, extra: 1"), "extra"),
+                (site.read_theme, "theme.yml", self.THEME + "extra: 1\n", "extra")):
+            said = self.refused(reader, file, text)
+            self.assertIn(file, said)
+            self.assertIn(key, said)
+
+    def test_a_value_of_the_wrong_type_stops_the_build_naming_file_and_key(self):
+        for reader, file, text, key in (
+                (made.read_groups, "groups.yml", self.GROUPS.replace("title: X", "title: [X]"), "title"),
+                (made.read_groups, "groups.yml", self.GROUPS.replace("name: x", "name: no"), "name"),
+                (made.read_ways_in, "ways-in.yml", self.WAYS_IN.replace("page: p.md", "page: 3"), "page"),
+                (site.read_theme, "theme.yml", self.THEME.replace("features: [a]", "features: a"), "features")):
+            said = self.refused(reader, file, text)
+            self.assertIn(file, said)
+            self.assertIn(key, said)
 
 
 class RelinkedTest(unittest.TestCase):
@@ -103,32 +171,32 @@ class RelinkedTest(unittest.TestCase):
         text = '<img align="left" src="images/dummy.svg" alt="a dummy">\n![shown](images/b.svg)\n'
 
         for page in ("/r/doc/how-it-works.md", "/r/doc/index.md"):
-            self.assertEqual(assemble.relinked(text, page, "/r/doc", "porelo", "0" * 40), text, page)
+            self.assertEqual(links.relinked(text, page, "/r/doc", "porelo", "0" * 40), text, page)
 
     def test_a_raw_html_source_that_leaves_doc_points_at_the_repository(self):
         text = '<img src="../build/a.svg">'
 
-        self.assertEqual(assemble.relinked(text, "/r/doc/page.md", "/r/doc", "porelo", "0" * 40),
+        self.assertEqual(links.relinked(text, "/r/doc/page.md", "/r/doc", "porelo", "0" * 40),
                          f'<img src="https://github.com/porelo-ai/porelo/blob/{"0" * 40}/build/a.svg">')
 
     def test_an_absolute_or_external_source_stays(self):
         text = '<img src="https://example.org/a.svg"> <img src="/a.svg"> <a href="#top">top</a>'
 
-        self.assertEqual(assemble.relinked(text, "/r/doc/page.md", "/r/doc", "porelo", "0" * 40), text)
+        self.assertEqual(links.relinked(text, "/r/doc/page.md", "/r/doc", "porelo", "0" * 40), text)
 
 
     def test_a_link_to_the_decisions_points_at_the_repository(self):
         commit = "0" * 40
         text = "[why](decisions.md#d12) [also](./decisions.md) [kept](faq.md)"
 
-        self.assertEqual(assemble.relinked(text, "/r/doc/page.md", "/r/doc", "porelo", commit),
+        self.assertEqual(links.relinked(text, "/r/doc/page.md", "/r/doc", "porelo", commit),
                          f"[why](https://github.com/porelo-ai/porelo/blob/{commit}/doc/decisions.md#d12) "
                          f"[also](https://github.com/porelo-ai/porelo/blob/{commit}/doc/decisions.md) [kept](faq.md)")
 
     def test_only_the_decisions_at_the_top_of_doc_are_left_out(self):
         text = "[a](sub/decisions.md)"
 
-        self.assertEqual(assemble.relinked(text, "/r/doc/page.md", "/r/doc", "porelo", "0" * 40), text)
+        self.assertEqual(links.relinked(text, "/r/doc/page.md", "/r/doc", "porelo", "0" * 40), text)
 
 
 class FetchTest(unittest.TestCase):
@@ -146,7 +214,7 @@ class FetchTest(unittest.TestCase):
             head = subprocess.run(["git", "-C", repository, "rev-parse", "HEAD"], check=True, capture_output=True,
                                   text=True).stdout.strip()
 
-            taken = assemble.fetch("repository", repository, os.path.join(tmp, "checkout"))
+            taken = sources.fetch("repository", repository, os.path.join(tmp, "checkout"))
 
         self.assertEqual(taken["commit"], head)
         self.assertEqual(taken["ref"], "main")
@@ -158,7 +226,7 @@ class LeftOutTest(unittest.TestCase):
         nav = ["index.md", {"Decisions": "decisions.md"}, {"More": ["faq.md", "decisions.md"]},
                {"Only": ["decisions.md"]}]
 
-        self.assertEqual(assemble.without_left_out(nav), ["index.md", {"More": ["faq.md"]}])
+        self.assertEqual(navigation.without_left_out(nav), ["index.md", {"More": ["faq.md"]}])
 
     def test_a_section_without_a_nav_leaves_the_decisions_out(self):
         with tempfile.TemporaryDirectory() as checkout:
@@ -166,7 +234,7 @@ class LeftOutTest(unittest.TestCase):
             for page in ("index.md", "decisions.md", "faq.md"):
                 open(os.path.join(checkout, "doc", page), "w", encoding="utf-8").close()
 
-            self.assertEqual(assemble.nav_of(checkout, "core"), ["core/index.md", "core/faq.md"])
+            self.assertEqual(navigation.nav_of(checkout, "core"), ["core/index.md", "core/faq.md"])
 
     def test_the_site_holds_no_decisions_page(self):
         def readable(name, url, where):
@@ -178,9 +246,9 @@ class LeftOutTest(unittest.TestCase):
 
         parts = [("porelo-project", "https://github.com/porelo-ai/porelo-project.git", "")]
         with tempfile.TemporaryDirectory() as out, \
-                mock.patch.object(assemble, "parts", return_value=parts), \
-                mock.patch.object(assemble, "fetch", side_effect=readable):
-            assemble.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
+                mock.patch.object(site, "parts", return_value=parts), \
+                mock.patch.object(site, "fetch", side_effect=readable):
+            site.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
             docs = os.path.join(out, "site", "docs", "porelo-project")
             self.assertEqual(sorted(os.listdir(docs)), ["index.md"])
             with open(os.path.join(docs, "index.md"), encoding="utf-8") as file:
@@ -194,9 +262,9 @@ class AssembleTest(unittest.TestCase):
         parts = [("porelo-project", "https://github.com/porelo-ai/porelo-project.git", ""),
                  ("core", "https://github.com/porelo-ai/porelo.git", "")]
         with tempfile.TemporaryDirectory() as out, \
-                mock.patch.object(assemble, "parts", return_value=parts), \
-                mock.patch.object(assemble, "fetch", side_effect=fetched):
-            return assemble.assemble(os.path.join(out, "site"), project, {})
+                mock.patch.object(site, "parts", return_value=parts), \
+                mock.patch.object(site, "fetch", side_effect=fetched):
+            return site.assemble(os.path.join(out, "site"), project, {})
 
     def test_a_repository_that_cannot_be_read_fails_the_build(self):
         def unreadable(name, url, where):
@@ -231,11 +299,11 @@ class AssembleTest(unittest.TestCase):
         project = {"repositories": {}}
         parts = [("porelo-project", "https://github.com/porelo-ai/porelo-project.git", "")]
         with tempfile.TemporaryDirectory() as out, \
-                mock.patch.object(assemble, "parts", return_value=parts), \
-                mock.patch.object(assemble, "fetch", side_effect=readable):
-            assemble.assemble(os.path.join(out, "site"), project, {})
+                mock.patch.object(site, "parts", return_value=parts), \
+                mock.patch.object(site, "fetch", side_effect=readable):
+            site.assemble(os.path.join(out, "site"), project, {})
             with open(os.path.join(out, "site", "mkdocs.yml"), encoding="utf-8") as file:
-                config = assemble.yaml.safe_load(file)
+                config = yaml.safe_load(file)
 
         theme = config["theme"]
         self.assertEqual(theme["name"], "material")
@@ -263,11 +331,11 @@ class AssembleTest(unittest.TestCase):
             with tempfile.TemporaryDirectory() as out:
                 fixture = os.path.join(out, "home.md")
                 with open(fixture, "w", encoding="utf-8") as file:
-                    file.write(f"# What it is\n\n## Install\n\n{assemble.WAYS_MARKER}\n\n{assemble.PARTS_MARKER}\n")
-                with mock.patch.object(assemble, "parts", return_value=parts), \
-                        mock.patch.object(assemble, "fetch", side_effect=readable), \
-                        mock.patch.object(assemble, "HOME", fixture):
-                    assemble.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
+                    file.write(f"# What it is\n\n## Install\n\n{made.WAYS_MARKER}\n\n{made.PARTS_MARKER}\n")
+                with mock.patch.object(site, "parts", return_value=parts), \
+                        mock.patch.object(site, "fetch", side_effect=readable), \
+                        mock.patch.object(made, "HOME", fixture):
+                    site.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
                     with open(os.path.join(out, "site", "docs", "index.md"), encoding="utf-8") as file:
                         return file.read()
 
@@ -281,8 +349,8 @@ class AssembleTest(unittest.TestCase):
         self.assertLess(text.index("# What it is"), text.index("## Install"))
         self.assertLess(text.index("## Install"), text.index("If you have thirty seconds"))
         self.assertLess(text.index("If you have thirty seconds"), text.index("| Part | What it is |"))
-        self.assertNotIn(assemble.WAYS_MARKER, text)
-        self.assertNotIn(assemble.PARTS_MARKER, text)
+        self.assertNotIn(made.WAYS_MARKER, text)
+        self.assertNotIn(made.PARTS_MARKER, text)
 
         pages["porelo-project"].append("contributing.md")
         self.assertIn("[Contributing](porelo-project/contributing.md)", home(), "shown once the page is there")
@@ -296,9 +364,9 @@ class AssembleTest(unittest.TestCase):
 
         parts = [("porelo-project", "https://github.com/porelo-ai/porelo-project.git", "")]
         with tempfile.TemporaryDirectory() as out, \
-                mock.patch.object(assemble, "parts", return_value=parts), \
-                mock.patch.object(assemble, "fetch", side_effect=readable):
-            assemble.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
+                mock.patch.object(site, "parts", return_value=parts), \
+                mock.patch.object(site, "fetch", side_effect=readable):
+            site.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
             docs = os.path.join(out, "site", "docs")
             for page in ("github-app.md", "github-app-own.md"):
                 self.assertTrue(os.path.isfile(os.path.join(docs, page)), page)
@@ -306,12 +374,12 @@ class AssembleTest(unittest.TestCase):
             with open(os.path.join(docs, "index.md"), encoding="utf-8") as file:
                 home = file.read()
             with open(os.path.join(out, "site", "mkdocs.yml"), encoding="utf-8") as file:
-                config = assemble.yaml.safe_load(file)
+                config = yaml.safe_load(file)
 
         self.assertIn("](github-app.md)", home)
         self.assertLess(home.index("## Where to read on"), home.index("](github-app.md)"))
         self.assertLess(home.index("](github-app.md)"), home.index("## The parts"))
-        self.assertNotIn(assemble.WAYS_MARKER, home)
+        self.assertNotIn(made.WAYS_MARKER, home)
         # Not a tab of their own, and not an "in the docs but not in nav" notice that a strict build could refuse.
         self.assertEqual([entry for entry in config["nav"] if isinstance(entry, str)], [])
         for page in ("github-app.md", "github-app-own.md"):
@@ -345,9 +413,9 @@ def texts(out):
     """A text for every tab that can hold several repositories, in a folder of the test's own."""
     where = os.path.join(out, "texts")
     os.makedirs(where)
-    for tab, members in assemble.GROUPS:
-        with open(os.path.join(where, f"{assemble.slug(tab)}.md"), "w", encoding="utf-8") as file:
-            file.write(f"# {tab}\n\nWhat it is.\n\n{assemble.MARKER}\n\n## Install\n")
+    for tab, members in made.GROUPS:
+        with open(os.path.join(where, f"{made.slug(tab)}.md"), "w", encoding="utf-8") as file:
+            file.write(f"# {tab}\n\nWhat it is.\n\n{made.MARKER}\n\n## Install\n")
     return where
 
 
@@ -364,12 +432,12 @@ class MenuTest(unittest.TestCase):
 
         parts = [(name, f"https://github.com/porelo-ai/{name}.git", f"what {name} is") for name in names]
         with tempfile.TemporaryDirectory() as out, \
-                mock.patch.object(assemble, "parts", return_value=parts), \
-                mock.patch.object(assemble, "fetch", side_effect=readable), \
-                mock.patch.object(assemble, "OVERVIEWS", texts(out)):
-            assemble.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
+                mock.patch.object(site, "parts", return_value=parts), \
+                mock.patch.object(site, "fetch", side_effect=readable), \
+                mock.patch.object(made, "OVERVIEWS", texts(out)):
+            site.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
             with open(os.path.join(out, "site", "mkdocs.yml"), encoding="utf-8") as file:
-                config = assemble.yaml.safe_load(file)
+                config = yaml.safe_load(file)
             docs = os.path.join(out, "site", "docs")
             written = os.path.isfile(os.path.join(docs, "index.md"))
             overviews = {}
@@ -386,7 +454,7 @@ class MenuTest(unittest.TestCase):
                   ("pair", [("b", "b label", "B"), ("c", "c", "C")]),
                   ("half", [("d", "d", "D"), ("e", "e", "E")]),
                   ("none", [("f", "f", "F")])]
-        with mock.patch.object(assemble, "GROUPS", groups):
+        with mock.patch.object(made, "GROUPS", groups):
             config, _, _ = self.config(["c", "a", "d", "b"])
 
         self.assertEqual(config["nav"], [
@@ -407,25 +475,25 @@ class MenuTest(unittest.TestCase):
     def test_a_tab_of_several_repositories_without_its_text_fails_the_build(self):
         # Published as it was, the tab would open on a page with nothing to say what the group is.
         with tempfile.TemporaryDirectory() as empty, \
-                mock.patch.object(assemble, "GROUPS", [("pair", [("a", "a", "A"), ("b", "b", "B")])]):
+                mock.patch.object(made, "GROUPS", [("pair", [("a", "a", "A"), ("b", "b", "B")])]):
             with self.assertRaises(SystemExit):
-                assemble.grouped({"a": ["a/index.md"], "b": ["b/index.md"]}, {}, empty)
+                made.grouped({"a": ["a/index.md"], "b": ["b/index.md"]}, {}, empty)
 
     def test_a_text_without_the_place_for_its_repositories_fails_the_build(self):
         # The list of repositories would be left out without a word.
         with tempfile.TemporaryDirectory() as where, \
-                mock.patch.object(assemble, "GROUPS", [("pair", [("a", "a", "A"), ("b", "b", "B")])]):
+                mock.patch.object(made, "GROUPS", [("pair", [("a", "a", "A"), ("b", "b", "B")])]):
             with open(os.path.join(where, "pair.md"), "w", encoding="utf-8") as file:
                 file.write("# Pair\n")
             with self.assertRaises(SystemExit):
-                assemble.grouped({"a": ["a/index.md"], "b": ["b/index.md"]}, {}, where)
+                made.grouped({"a": ["a/index.md"], "b": ["b/index.md"]}, {}, where)
 
     def test_an_overview_links_an_external_first_page_as_it_is_and_folds_a_description(self):
         with tempfile.TemporaryDirectory() as where, \
-                mock.patch.object(assemble, "GROUPS", [("a pair", [("a", "a", "A"), ("b", "b", "B")])]):
+                mock.patch.object(made, "GROUPS", [("a pair", [("a", "a", "A"), ("b", "b", "B")])]):
             with open(os.path.join(where, "a-pair.md"), "w", encoding="utf-8") as file:
-                file.write(f"# Pair\n\n{assemble.MARKER}\n")
-            _, pages = assemble.grouped({"a": ["https://example.org/a"], "b": ["b/my page.md"]},
+                file.write(f"# Pair\n\n{made.MARKER}\n")
+            _, pages = made.grouped({"a": ["https://example.org/a"], "b": ["b/my page.md"]},
                                         {"a": "line one\nline two"}, where)
 
         self.assertIn("- [A](https://example.org/a) - line one line two", pages["groups/a-pair/index.md"])
@@ -453,10 +521,10 @@ class GitStallTest(unittest.TestCase):
 
     def test_a_host_that_never_answers_ends_the_call(self):
         with socket.create_server(("127.0.0.1", 0)) as silent, \
-                mock.patch.object(assemble, "STALL_SECONDS", 2):
+                mock.patch.object(sources, "STALL_SECONDS", 2):
             address = f"http://127.0.0.1:{silent.getsockname()[1]}/x.git"
             # A process of its own, so a git that hangs fails the test rather than holding it.
-            hung = subprocess.run(["git", "ls-remote", address], env=assemble.git_env(), capture_output=True,
+            hung = subprocess.run(["git", "ls-remote", address], env=sources.git_env(), capture_output=True,
                                   timeout=20)
         self.assertNotEqual(0, hung.returncode)
         self.assertIn(b"too slow", hung.stderr.lower())

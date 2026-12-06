@@ -17,8 +17,8 @@ The documentation of every part of Porelo as one site: **<https://porelo-ai.gith
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install --no-deps --require-hashes -r build/requirements.txt
-.venv/bin/python build/assemble.py --out /tmp/site                     # from GitHub, as the workflow does
-.venv/bin/python build/assemble.py --out /tmp/site --local core=../porelo --project-yml ../porelo-project/project.yml
+.venv/bin/python build/site.py --out /tmp/site                     # from GitHub, as the workflow does
+.venv/bin/python build/site.py --out /tmp/site --local core=../porelo --project-yml ../porelo-project/project.yml
 .venv/bin/zensical serve --config-file /tmp/site/mkdocs.yml
 ```
 
@@ -41,7 +41,10 @@ python3 -m venv .venv && .venv/bin/pip install --no-deps --require-hashes -r bui
 - **When:** every night and by hand, always; every hour, only when a default branch moved since what the site
   shows (`parts.json` on the site says what that is).
 
-`build/assemble.py` does the collecting; `.github/workflows/site.yml` runs it, builds with Zensical, strict, checks
+`build/site.py` does the collecting, with `sources.py` (the repositories and `project.yml`), `links.py`, `nav.py` and
+`pages.py` beside it; the menu's tabs, the home page's ways in and the theme are the tables `build/groups.yml`,
+`build/ways-in.yml` and `build/theme.yml`, and a missing key, an unknown key or a wrong type in one stops the build,
+naming the file and the key. `.github/workflows/site.yml` runs it, builds with Zensical, strict, checks
 with `build/check_images.py` that every image a page shows is in the site, and publishes with GitHub Pages. Zensical
 reads the `mkdocs.yml` the collector writes; the theme is Material's, by configuration alone: a tab per kind of part
 (porelo, agents, build readers, messaging, ui, host, internal), each repository a section beneath its tab, search,

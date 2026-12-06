@@ -167,7 +167,7 @@ jobs:
               env:
                   PORELO_DOCS_READ: ${{ secrets.PORELO_DOCS_READ }}
               run: |
-                  python build/assemble.py --out "$RUNNER_TEMP/unused" --manifest > now.json
+                  python build/site.py --out "$RUNNER_TEMP/unused" --manifest > now.json
                   echo "key=site-$(sha256sum now.json | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
             # The last build leaves its manifest's key in the cache; an hourly run that finds it has nothing new to build.
@@ -240,7 +240,7 @@ jobs:
             - name: Every repository's doc/, in porelo-project's order
               env:
                   PORELO_DOCS_READ: ${{ secrets.PORELO_DOCS_READ }}
-              run: python build/assemble.py --out "$RUNNER_TEMP/site"
+              run: python build/site.py --out "$RUNNER_TEMP/site"
 
             # Strict comes from the mkdocs.yml the collector writes, which Zensical reads.
             - name: The site, strict
