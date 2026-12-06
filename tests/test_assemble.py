@@ -409,17 +409,29 @@ class AssembleTest(unittest.TestCase):
         self.assertEqual([part["name"] for part in self.run_with(readable)], ["core"])
 
 
-def texts(out):
-    """A text for every tab that can hold several repositories, in a folder of the test's own."""
+def texts(out, groups=None):
+    """A text for every tab of the groups given (the module's, as a test patched them, by default), in a folder of the
+    test's own."""
     where = os.path.join(out, "texts")
     os.makedirs(where)
-    for tab, members in made.GROUPS:
+    for tab, members in (made.GROUPS if groups is None else groups):
         with open(os.path.join(where, f"{made.slug(tab)}.md"), "w", encoding="utf-8") as file:
             file.write(f"# {tab}\n\nWhat it is.\n\n{made.MARKER}\n\n## Install\n")
     return where
 
 
 class MenuTest(unittest.TestCase):
+
+    # Groups of the test's own: a change to the site's real groups changes no outcome here. A case that needs other
+    # groups patches them again inside.
+    GROUPS = [("porelo", [("core", "core", "Core")]),
+              ("agents", [("claude", "claude", "Claude Code"), ("pi", "pi", "Pi")]),
+              ("tools", [("x", "x", "X"), ("y", "y", "Y")])]
+
+    def setUp(self):
+        patcher = mock.patch.object(made, "GROUPS", self.GROUPS)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     @staticmethod
     def config(names, first=None):
