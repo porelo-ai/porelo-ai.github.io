@@ -1,0 +1,5 @@
+/* The fonts the site serves itself, under the names their packages give them. */
+:root {
+  --md-text-font: "Inter Variable";
+  --md-code-font: "JetBrains Mono Variable";
+}

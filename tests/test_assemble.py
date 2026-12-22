@@ -26,6 +26,17 @@ _SPEC.loader.exec_module(site)
 HEADER = "http.https://github.com/.extraheader"
 
 
+def fetched_files(out):
+    """A directory as build/fetch.sh fills it, with a word in each file's place."""
+    into = os.path.join(out, "fetched")
+    for file in ("mermaid/mermaid.min.js", "mermaid/LICENSE.txt", "fonts/inter/wght.css"):
+        target = os.path.join(into, "site", file)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as write:
+            write.write("fetched")
+    return into
+
+
 class GitTest(unittest.TestCase):
 
     def test_a_header_the_callers_checkout_keeps_is_not_sent_beside_the_read_token(self):
@@ -248,7 +259,7 @@ class LeftOutTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out, \
                 mock.patch.object(site, "parts", return_value=parts), \
                 mock.patch.object(site, "fetch", side_effect=readable):
-            site.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
+            site.assemble(os.path.join(out, "site"), {"repositories": {}}, {}, fetched_files(out))
             docs = os.path.join(out, "site", "docs", "porelo-project")
             self.assertEqual(sorted(os.listdir(docs)), ["index.md"])
             with open(os.path.join(docs, "index.md"), encoding="utf-8") as file:
@@ -264,7 +275,7 @@ class AssembleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out, \
                 mock.patch.object(site, "parts", return_value=parts), \
                 mock.patch.object(site, "fetch", side_effect=fetched):
-            return site.assemble(os.path.join(out, "site"), project, {})
+            return site.assemble(os.path.join(out, "site"), project, {}, fetched_files(out))
 
     def test_a_repository_that_cannot_be_read_fails_the_build(self):
         def unreadable(name, url, where):
@@ -301,7 +312,7 @@ class AssembleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out, \
                 mock.patch.object(site, "parts", return_value=parts), \
                 mock.patch.object(site, "fetch", side_effect=readable):
-            site.assemble(os.path.join(out, "site"), project, {})
+            site.assemble(os.path.join(out, "site"), project, {}, fetched_files(out))
             with open(os.path.join(out, "site", "mkdocs.yml"), encoding="utf-8") as file:
                 config = yaml.safe_load(file)
 
@@ -335,7 +346,7 @@ class AssembleTest(unittest.TestCase):
                 with mock.patch.object(site, "parts", return_value=parts), \
                         mock.patch.object(site, "fetch", side_effect=readable), \
                         mock.patch.object(made, "HOME", fixture):
-                    site.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
+                    site.assemble(os.path.join(out, "site"), {"repositories": {}}, {}, fetched_files(out))
                     with open(os.path.join(out, "site", "docs", "index.md"), encoding="utf-8") as file:
                         return file.read()
 
@@ -366,7 +377,7 @@ class AssembleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out, \
                 mock.patch.object(site, "parts", return_value=parts), \
                 mock.patch.object(site, "fetch", side_effect=readable):
-            site.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
+            site.assemble(os.path.join(out, "site"), {"repositories": {}}, {}, fetched_files(out))
             docs = os.path.join(out, "site", "docs")
             for page in ("github-app.md", "github-app-own.md"):
                 self.assertTrue(os.path.isfile(os.path.join(docs, page)), page)
@@ -447,7 +458,7 @@ class MenuTest(unittest.TestCase):
                 mock.patch.object(site, "parts", return_value=parts), \
                 mock.patch.object(site, "fetch", side_effect=readable), \
                 mock.patch.object(made, "OVERVIEWS", texts(out)):
-            site.assemble(os.path.join(out, "site"), {"repositories": {}}, {})
+            site.assemble(os.path.join(out, "site"), {"repositories": {}}, {}, fetched_files(out))
             with open(os.path.join(out, "site", "mkdocs.yml"), encoding="utf-8") as file:
                 config = yaml.safe_load(file)
             docs = os.path.join(out, "site", "docs")

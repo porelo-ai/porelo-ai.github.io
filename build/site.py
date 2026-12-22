@@ -12,7 +12,7 @@ the site, so it is turned into a link to that file in the repository, at the com
 
 Reads only. A repository that cannot be read fails the build, naming it.
 
-    site.py --out WORK [--project-yml FILE] [--local NAME=PATH ...] [--mermaid DIRECTORY]
+    site.py --out WORK [--project-yml FILE] [--local NAME=PATH ...] --fetched DIRECTORY
 """
 
 import argparse
@@ -40,6 +40,13 @@ def read_theme(path=THEME_FILE):
 
 
 THEME = read_theme()
+
+# The theme names its fonts at Google and asks GitHub for figures, each in the reader's browser: the fonts are the
+# site's own files, and a template here stands in for the theme's.
+OWN_THEME = {**THEME, "font": False, "custom_dir": os.path.join(BUILD, "theme")}
+FONTS = os.path.join(BUILD, "fonts.css")
+STYLES = [*(f"fonts/{font}/{style}.css" for font in ("inter", "jetbrains-mono") for style in ("wght", "wght-italic")),
+          "fonts/fonts.css"]
 
 # A Mermaid block becomes the element the theme draws a diagram in; every other fence stays code.
 DIAGRAMS = {"pymdownx.superfences": {"custom_fences": [{"name": "mermaid", "class": "mermaid"}]}}
@@ -75,30 +82,18 @@ def has_diagram(text):
     return False
 
 
-def with_diagrams(text, page, mermaid):
+def with_diagrams(text):
     """The page's text, with the script that draws its diagrams when it has any."""
-    if not has_diagram(text):
-        return text
-    if mermaid is None:
-        raise SystemExit(f"{page} has a diagram: fetch the script that draws it with build/mermaid.sh and name its "
-                         "directory with --mermaid")
-    return text + MERMAID
+    return text + MERMAID if has_diagram(text) else text
 
 
-def copy_mermaid(mermaid, docs):
-    target = os.path.join(docs, "mermaid")
-    os.makedirs(target)
-    shutil.copyfile(os.path.join(mermaid, "mermaid.min.js"), os.path.join(target, "mermaid.min.js"))
-    shutil.copyfile(os.path.join(mermaid, "LICENSE"), os.path.join(target, "LICENSE.txt"))
-
-
-def assemble(out, project, local, mermaid=None):
+def assemble(out, project, local, fetched):
     docs = os.path.join(out, "docs")
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(os.path.join(docs, "images"))
     shutil.copyfile(MATURITY, os.path.join(docs, "images", "crazy-chicken.svg"))
-    if mermaid is not None:
-        copy_mermaid(mermaid, docs)
+    shutil.copytree(os.path.join(fetched, "site"), docs, dirs_exist_ok=True)
+    shutil.copyfile(FONTS, os.path.join(docs, "fonts", "fonts.css"))
     # Every repository read, with or without doc/: what an hourly run compares, so one with nothing to show does not
     # look changed at every hour.
     built, considered, unread, sections = [], [], [], {}
@@ -138,7 +133,7 @@ def assemble(out, project, local, mermaid=None):
                 if file.endswith(".md"):
                     with open(source, encoding="utf-8") as read:
                         text = relinked(read.read(), source, doc, repository, taken["commit"])
-                    text = with_diagrams(text, f"{name}/{os.path.relpath(source, doc)}", mermaid)
+                    text = with_diagrams(text)
                     with open(target, "w", encoding="utf-8") as write:
                         write.write(text)
                 elif file.lower().endswith(ASSETS):
@@ -165,7 +160,7 @@ def assemble(out, project, local, mermaid=None):
         with open(target, "w", encoding="utf-8") as write:
             write.write(text)
     config = {"site_name": "Porelo", "site_url": SITE_URL, "repo_url": f"https://github.com/{ORG}",
-              "docs_dir": "docs", "site_dir": "site", "theme": THEME, "plugins": ["search"],
+              "docs_dir": "docs", "site_dir": "site", "theme": OWN_THEME, "extra_css": STYLES, "plugins": ["search"],
               "markdown_extensions": ["tables", "admonition", "attr_list", {"toc": {"permalink": True}}, DIAGRAMS],
               # The landing page is the site's root, where the title leads, and no tab of its own; the site's own
               # pages are reached from it, in no tab either.
@@ -181,8 +176,8 @@ def main():
     parser.add_argument("--project-yml", help="read this file instead of porelo-project's on GitHub")
     parser.add_argument("--local", action="append", default=[], metavar="NAME=PATH",
                         help="take a repository from a checkout here instead of GitHub")
-    parser.add_argument("--mermaid", metavar="DIRECTORY",
-                        help="where build/mermaid.sh put the script that draws the pages' diagrams")
+    parser.add_argument("--fetched", metavar="DIRECTORY",
+                        help="where build/fetch.sh put the fonts and the script that draws the diagrams")
     parser.add_argument("--manifest", action="store_true",
                         help="print only what would be taken, as parts.json says it, and build nothing")
     args = parser.parse_args()
@@ -199,8 +194,10 @@ def main():
         unread_stops(unread)
         print(json.dumps(taken, indent=1))
         return
+    if args.fetched is None:
+        parser.error("--fetched is needed to build: fill a directory with build/fetch.sh")
     local = dict(entry.split("=", 1) for entry in args.local)
-    for part in assemble(args.out, project, local, args.mermaid):
+    for part in assemble(args.out, project, local, args.fetched):
         log(f"took {part['name']} at {part['ref']} ({part['commit'][:12]})")
 
 

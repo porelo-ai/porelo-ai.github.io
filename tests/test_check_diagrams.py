@@ -9,7 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "build"))
 import check_diagrams  # noqa: E402
-from test_assemble import site as collector  # noqa: E402
+from test_assemble import fetched_files, site as collector  # noqa: E402
 from test_check_images import write  # noqa: E402
 
 DIAGRAM = '<pre class="mermaid"><code>flowchart</code></pre>'
@@ -52,8 +52,8 @@ class FaultsTest(unittest.TestCase):
 
 class CollectorTest(unittest.TestCase):
 
-    def assembled(self, text, mermaid=True):
-        """The page x.md of a repository as the collector writes it, and the files it put beside it."""
+    def assembled(self, text):
+        """The page x.md of a repository as the collector writes it, and the site's configuration."""
         def readable(name, url, where):
             write(where, "doc/index.md", "# Core\n")
             write(where, "doc/x.md", text)
@@ -62,20 +62,17 @@ class CollectorTest(unittest.TestCase):
         parts = [("core", "https://github.com/porelo-ai/porelo.git", "")]
         with tempfile.TemporaryDirectory() as out, mock.patch.object(collector, "parts", return_value=parts), \
                 mock.patch.object(collector, "fetch", side_effect=readable):
-            write(out, "tool/mermaid.min.js", "script")
-            write(out, "tool/LICENSE", "license")
-            collector.assemble(os.path.join(out, "site"), {"repositories": {}}, {},
-                               os.path.join(out, "tool") if mermaid else None)
+            collector.assemble(os.path.join(out, "site"), {"repositories": {}}, {}, fetched_files(out))
             docs = os.path.join(out, "site", "docs")
+            for held in ("mermaid/mermaid.min.js", "mermaid/LICENSE.txt", "fonts/inter/wght.css", "fonts/fonts.css"):
+                self.assertTrue(os.path.isfile(os.path.join(docs, held)), held)
             with open(os.path.join(docs, "core", "x.md"), encoding="utf-8") as file:
-                page = file.read()
-            return page, sorted(os.listdir(os.path.join(docs, "mermaid"))) if mermaid else []
+                return file.read()
 
     def test_only_a_page_with_a_diagram_loads_the_script(self):
-        page, held = self.assembled("# X\n\n```mermaid\nflowchart\n```\n")
+        page = self.assembled("# X\n\n```mermaid\nflowchart\n```\n")
         self.assertTrue(page.endswith(OWN + "\n"), page)
-        self.assertEqual(held, ["LICENSE.txt", "mermaid.min.js"])
-        self.assertNotIn("<script", self.assembled("# X\n\nMermaid is named.\n\n```sh\nls\n```\n")[0])
+        self.assertEqual(self.assembled("# X\n\nMermaid is named.\n"), "# X\n\nMermaid is named.\n")
 
     def test_a_block_is_known_in_every_form_and_an_example_of_one_is_none(self):
         for text in ("> ```mermaid\n> flowchart\n> ```\n", "- ```mermaid\n  flowchart\n  ```\n",
@@ -84,11 +81,6 @@ class CollectorTest(unittest.TestCase):
             self.assertTrue(collector.has_diagram(text), text)
         for text in ("````md\n```mermaid\nflowchart\n```\n````\n", "```mermaidish\n```\n"):
             self.assertFalse(collector.has_diagram(text), text)
-
-    def test_a_diagram_without_the_script_stops_the_build(self):
-        with self.assertRaisesRegex(SystemExit, "core/x.md has a diagram.*--mermaid"):
-            self.assembled("```mermaid\nflowchart\n```\n", mermaid=False)
-        self.assertEqual(self.assembled("# X\n", mermaid=False)[0], "# X\n")
 
 
 if __name__ == "__main__":

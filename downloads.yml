@@ -8,14 +8,20 @@ hosts:
         url: distributionUrl
         sha256: distributionSha256Sum
 
-  # The script that draws the pages' diagrams.
+  # The script that draws the pages' diagrams, and the pages' fonts.
   - host: registry.npmjs.org
     kind: file
     mechanism: pinned_fetch
     pins:
-      - file: build/mermaid.properties
-        url: url
-        sha256: sha256
+      - file: build/fetched.properties
+        url: mermaid.url
+        sha256: mermaid.sha256
+      - file: build/fetched.properties
+        url: inter.url
+        sha256: inter.sha256
+      - file: build/fetched.properties
+        url: jetbrains-mono.url
+        sha256: jetbrains-mono.sha256
 
   - host: repo.maven.apache.org
     kind: registry
