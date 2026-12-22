@@ -52,13 +52,13 @@ hosts:
   - host: api.github.com
     kind: api
     mechanism: none
-    reason: The project file the site is built from and the caches the workflows prune, which no other host holds.
+    reason: The caches and the runs the workflows delete, which no other host holds.
 
   # Git reads of the repositories.
   - host: github.com
     kind: api
     mechanism: none
-    reason: The repositories the site is built from, which no other host holds.
+    reason: The repositories the site is built from and the list of them, which no other host holds.
 
   # The task image's base and packages.
   - host: registry-1.docker.io

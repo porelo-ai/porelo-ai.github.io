@@ -2,24 +2,22 @@
 
 The list of repositories, and their order, is porelo-project's project.yml: its `repositories`, each with the
 `central` address it is reached at, read in its https form; one with no GitHub address stops the build. For each, the
-default branch is taken. Reads only: PORELO_DOCS_READ, while the repositories are private, reaches git through the
-environment, never a command line. A repository that cannot be read fails the build, naming it. The YAML tables beside
-the modules are read here too, and checked.
+default branch is taken. Reads only, and with no credential, since every one of them is public. A repository that cannot
+be read fails the build, naming it. The YAML tables beside the modules are read here too, and checked.
 """
 
-import base64
 import os
 import re
 import subprocess
 import sys
 import tempfile
-import urllib.request
 
 import yaml
 
 ORG = "porelo-ai"
 SELF = "porelo-ai.github.io"
 PROJECT = "porelo-project"
+PROJECT_URL = f"https://github.com/{ORG}/{PROJECT}.git"
 SITE_URL = "https://porelo-ai.github.io/"
 PROJECT_DESCRIPTION = "How Porelo is developed as one project over these repositories, and what belongs to all of them"
 
@@ -33,18 +31,16 @@ def log(message):
 
 
 def git_env():
-    """git's environment: the read token as a header when there is one, and never a prompt for a password.
+    """git's environment: no credential, and never a prompt for one, so a repository that is not public fails at once.
 
     No configuration but this: not the user's, not the system's, and - as git() runs nowhere else - not that of the
-    repository it was started in. A workflow's checkout keeps its own credential as the same header, git sent both,
-    and GitHub refused every repository with "Duplicate header".
+    repository it was started in, where a workflow's checkout may keep a credential of its own. An empty GIT_ASKPASS
+    keeps git from every program that asks in a window; without a home it finds no .netrc.
     """
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    env.update(GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+               HOME=os.devnull)
     settings = {"http.lowSpeedLimit": "1024", "http.lowSpeedTime": str(STALL_SECONDS)}
-    token = os.environ.get("PORELO_DOCS_READ", "")
-    if token:
-        basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
-        settings["http.https://github.com/.extraheader"] = f"AUTHORIZATION: basic {basic}"
     env["GIT_CONFIG_COUNT"] = str(len(settings))
     for index, (key, value) in enumerate(settings.items()):
         env.update({f"GIT_CONFIG_KEY_{index}": key, f"GIT_CONFIG_VALUE_{index}": value})
@@ -67,13 +63,22 @@ def project_yml(path):
     if path:
         with open(path, encoding="utf-8") as file:
             return yaml.safe_load(file)
-    request = urllib.request.Request(f"https://api.github.com/repos/{ORG}/{PROJECT}/contents/project.yml",
-                                     headers={"Accept": "application/vnd.github.raw+json"})
-    token = os.environ.get("PORELO_DOCS_READ", "")
-    if token:
-        request.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return yaml.safe_load(response.read())
+    # By git, as every repository is read: GitHub's API lets a caller without a credential ask only a few times an hour,
+    # counted for all who share its address.
+    with tempfile.TemporaryDirectory() as where:
+        try:
+            fetch(PROJECT, PROJECT_URL, where)
+        except subprocess.CalledProcessError as failed:
+            raise SystemExit(f"cannot build the site, {PROJECT}, which lists the repositories, could not be read: "
+                             f"{failed.stderr.strip() or failed}") from failed
+        try:
+            with open(os.path.join(where, "project.yml"), encoding="utf-8") as file:
+                project = yaml.safe_load(file)
+        except (OSError, ValueError, yaml.YAMLError) as failed:
+            raise SystemExit(f"cannot build the site, {PROJECT}'s project.yml could not be read: {failed}") from failed
+        if not isinstance(project, dict):
+            raise SystemExit(f"cannot build the site, {PROJECT}'s project.yml holds no mapping")
+        return project
 
 
 def https(address):
@@ -90,8 +95,8 @@ def https(address):
 def parts(project):
     """Every repository the project names, in its order, and the project's own repository last.
 
-    Last because it is organizational, of little interest to someone who uses Porelo (2026-10-05); the
-    menu and the start page follow this order.
+    Last because it is organizational, of little interest to someone who uses Porelo; the menu
+    and the start page follow this order.
     """
     listed = project.get("repositories") or {}
     if not listed:
@@ -109,7 +114,7 @@ def parts(project):
         raise SystemExit("cannot build the site, project.yml gives these repositories no GitHub central address: "
                          + ", ".join(unnamed))
     # Not project.description: that says what Porelo is, and beside this repository it read as if it were the box.
-    found.append((PROJECT, f"https://github.com/{ORG}/{PROJECT}.git", PROJECT_DESCRIPTION))
+    found.append((PROJECT, PROJECT_URL, PROJECT_DESCRIPTION))
     return [part for part in found if not part[1].endswith(f"/{SELF}.git")]
 
 

@@ -1,11 +1,13 @@
 """Tests for the site's build modules, run as `python -m unittest discover -s tests` from the repository's root."""
 
+import http.server
 import importlib.util
 import os
 import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -39,21 +41,87 @@ def fetched_files(out):
 
 class GitTest(unittest.TestCase):
 
-    def test_a_header_the_callers_checkout_keeps_is_not_sent_beside_the_read_token(self):
-        # Measured on the first published build: actions/checkout keeps its own credential as this header in the
-        # workflow's checkout, git sent both, and GitHub refused every repository with "Duplicate header".
+    def test_no_credential_the_callers_checkout_or_account_keeps_is_sent(self):
+        # A checkout in a workflow keeps the job's token as this header, and it would go to every repository read.
         with tempfile.TemporaryDirectory() as checkout:
             subprocess.run(["git", "init", "-q", checkout], check=True)
             subprocess.run(["git", "-C", checkout, "config", HEADER, "AUTHORIZATION: basic theirs"], check=True)
+            account = os.path.join(checkout, "account")
+            with open(account, "w", encoding="utf-8") as file:
+                file.write("[credential]\n\thelper = store\n")
             here = os.getcwd()
             os.chdir(checkout)
             try:
-                with mock.patch.dict(os.environ, {"PORELO_DOCS_READ": "ours"}):
-                    sent = sources.git("config", "--get-all", HEADER).splitlines()
+                with mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": account}):
+                    applied = sources.git("config", "--list")
             finally:
                 os.chdir(here)
-        self.assertEqual(len(sent), 1, sent)
-        self.assertNotIn("theirs", sent[0])
+        self.assertIn("http.lowspeedlimit=1024", applied)
+        self.assertNotIn("extraheader", applied)
+        self.assertNotIn("credential", applied)
+
+
+    def test_a_repository_that_asks_for_a_credential_fails_at_once_and_gets_none(self):
+        # A window that asks would hold the build until somebody came; a stored login would go to every repository.
+        asked = []
+
+        class Refusing(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                asked.append(self.headers.get("Authorization"))
+                self.send_response(401)
+                self.send_header("WWW-Authenticate", 'Basic realm="a"')
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *_):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Refusing)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        with tempfile.TemporaryDirectory() as home:
+            shown = os.path.join(home, "shown")
+            asking = os.path.join(home, "ask")
+            with open(asking, "w", encoding="utf-8") as file:
+                file.write(f"#!/bin/sh\ntouch '{shown}'\necho theirs\n")
+            os.chmod(asking, 0o700)
+            with open(os.path.join(home, ".netrc"), "w", encoding="utf-8") as file:
+                file.write("machine 127.0.0.1 login theirs password theirs\n")
+            theirs = {"HOME": home, "GIT_ASKPASS": asking, "SSH_ASKPASS": asking,
+                      "GIT_CONFIG_PARAMETERS": "'http.extraheader'='Authorization: basic theirs'"}
+            with mock.patch.dict(os.environ, theirs), self.assertRaises(subprocess.CalledProcessError):
+                sources.git("ls-remote", f"http://127.0.0.1:{server.server_port}/a.git")
+            self.assertFalse(os.path.exists(shown), "nobody is asked")
+        self.assertTrue(asked)
+        self.assertEqual(set(asked), {None})
+
+
+class ProjectTest(unittest.TestCase):
+
+    def read(self, name, text):
+        """What the project's repository gives when it holds one file."""
+        with tempfile.TemporaryDirectory() as central:
+            with open(os.path.join(central, name), "w", encoding="utf-8") as file:
+                file.write(text)
+            for command in (["init", "-q"], ["add", name],
+                            ["-c", "user.name=a", "-c", "user.email=a@example.org", "commit", "-q", "-m", "a"]):
+                sources.git(*command, cwd=central)
+            with mock.patch.object(sources, "PROJECT_URL", central):
+                return sources.project_yml(None)
+
+    def test_the_list_of_repositories_is_read_by_git_from_the_projects_repository(self):
+        self.assertEqual(self.read("project.yml", "repositories: {core: {}}\n"), {"repositories": {"core": {}}})
+
+    def test_a_project_file_missing_or_broken_stops_the_build_by_its_name(self):
+        for name, text in (("other.yml", "a: b\n"), ("project.yml", "a: [\n"), ("project.yml", "\n")):
+            with self.assertRaisesRegex(SystemExit, "porelo-project's project.yml"):
+                self.read(name, text)
+
+    def test_a_project_that_cannot_be_read_stops_the_build_by_its_name(self):
+        with tempfile.TemporaryDirectory() as empty, mock.patch.object(sources, "PROJECT_URL", f"{empty}/none"):
+            with self.assertRaisesRegex(SystemExit, "porelo-project.*could not be read: .+"):
+                sources.project_yml(None)
 
 
 class PartsTest(unittest.TestCase):

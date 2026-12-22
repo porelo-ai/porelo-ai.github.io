@@ -43,8 +43,6 @@ bash build/fetch.sh /tmp/fetched                                   # the fonts a
 - **A Mermaid block is drawn as a diagram**; only a page with one loads the script that draws it.
 - **A reader's browser asks no third party:** the site serves its fonts and that script itself, pinned in
   `build/fetched.properties` and fetched by `build/fetch.sh`, each with its license beside it.
-- **When:** every night and by hand, always; every hour, only when a default branch moved since what the site
-  shows (`parts.json` on the site says what that is).
 
 `build/site.py` does the collecting, with `sources.py` (the repositories and `project.yml`), `links.py`, `nav.py` and
 `pages.py` beside it; the menu's tabs, the home page's ways in and the theme are the tables `build/groups.yml`,
@@ -63,21 +61,24 @@ order; the collector puts a way in for each kind of reader and the table of the 
 
 ## What the workflow may do
 
-It reads the other repositories, writes this repository's Pages and deletes its own older cache entries; nothing
-else.
+It holds no secret: every repository the site is made of is public and read without a credential. Each job holds only
+GitHub's own token for the run, with the rights it needs:
 
-- **Built and checked from now on, published once the repositories are public** (2026-10-04): every run that finds something
-  moved builds the whole site strict (an hourly run that finds the last build's manifest unchanged builds nothing); the deploy runs only where the repository variable `PUBLISH` is `true`, set once the repositories
-  are public.
-- **Its one secret, until then:** `PORELO_DOCS_READ`, a fine-grained token with **Contents: read** (and the
-  Metadata: read that comes with it) on the Porelo repositories. Once they are public it is deleted, with the lines
-  that name it.
-- **An hourly run builds only when something moved:** the last build's manifest is kept in the Actions cache, and
-  a run that finds the same one has nothing to do.
-- **Packages from the cache, only the newest entry of each:** Maven's local repository, the wrapper's Maven, the
-  pinned Python packages, the fonts and the script that draws the diagrams are kept in the Actions cache, each keyed by the
-  file that pins it. A job of its own, which fetches and runs nothing else, holds Actions: write only to delete
-  every entry older than the newest.
+| Job | What it does | Its rights |
+|---|---|---|
+| `check` | runs the tests, checks a push's commit messages and asks whether a repository moved | reads this repository |
+| `build` | collects the pages, builds the site, checks it and hands it on | reads this repository |
+| `prune` | deletes older cache entries and runs nothing that was fetched | `actions: write` |
+| `publish` | puts the built site on GitHub Pages | `pages: write` and `id-token: write` |
+
+- **It builds** on a push to `main` that changes more than `.github/` and `porelo.yml`, every night and when started
+  by hand. Every hour it builds only when a repository's default branch moved since what the site shows: `parts.json`
+  on the site says what that is, and a run that finds the same in the Actions cache ends.
+- **It publishes** what it built from `main` when every check passed, and only while the repository variable
+  `PUBLISH` is `true`.
+- **What it fetches is kept in the Actions cache**, each entry named after the file that pins it, and only the newest
+  of each: Maven's local repository, the wrapper's Maven, GraalVM, the pinned Python packages, the fonts and the
+  script that draws the diagrams.
 
 ## Contributing
 
