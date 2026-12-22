@@ -34,4 +34,5 @@
 - tab: "internal"
   members:
     - {name: "buildtools", label: "buildtools", title: "Build tools"}
+    - {name: "contracts", label: "contracts", title: "Contracts"}
     - {name: "porelo-project", label: "porelo project", title: "Porelo project"}

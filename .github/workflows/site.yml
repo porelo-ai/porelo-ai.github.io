@@ -199,6 +199,8 @@ jobs:
         # The same Python as the check job's, whose cached wheels it installs.
         env:
             PYTHON: '3.13'
+        outputs:
+            mermaid: ${{ steps.mermaid.outputs.cache-primary-key }}
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
@@ -237,10 +239,26 @@ jobs:
                   path: ${{ runner.temp }}/wheels
                   key: ${{ steps.wheels.outputs.cache-primary-key }}
 
+            - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              id: mermaid
+              with:
+                  path: ${{ runner.temp }}/mermaid
+                  key: mermaid-${{ runner.os }}-${{ hashFiles('build/mermaid.properties') }}
+
+            # Served by the site itself; the theme would load it from a third party into the reader's browser.
+            - name: The script that draws the diagrams, by its hash
+              run: bash build/mermaid.sh "$RUNNER_TEMP/mermaid"
+
+            - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+              if: steps.mermaid.outputs.cache-hit != 'true'
+              with:
+                  path: ${{ runner.temp }}/mermaid
+                  key: ${{ steps.mermaid.outputs.cache-primary-key }}
+
             - name: Every repository's doc/, in porelo-project's order
               env:
                   PORELO_DOCS_READ: ${{ secrets.PORELO_DOCS_READ }}
-              run: python build/site.py --out "$RUNNER_TEMP/site"
+              run: python build/site.py --out "$RUNNER_TEMP/site" --mermaid "$RUNNER_TEMP/mermaid"
 
             # Strict comes from the mkdocs.yml the collector writes, which Zensical reads.
             - name: The site, strict
@@ -249,6 +267,9 @@ jobs:
             # The strict build checks Markdown's links only: a picture at a path the site does not hold shows nothing.
             - name: Every image a page shows is in the site
               run: python build/check_images.py "$RUNNER_TEMP/site/site"
+
+            - name: Every diagram is drawn by the site's own script
+              run: python build/check_diagrams.py "$RUNNER_TEMP/site/site"
 
             - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
               with:
@@ -284,6 +305,7 @@ jobs:
                       maven-wrapper-${{ runner.os }}- ${{ needs.check.outputs.wrapper }}
                       maven-repository-${{ runner.os }}- ${{ needs.check.outputs.repository }}
                       pinned-graalvm-${{ runner.os }}- ${{ needs.check.outputs.graalvm }}
+                      mermaid-${{ runner.os }}- ${{ needs.build.outputs.mermaid }}
                       site- ${{ needs.build.result == 'success' && needs.check.outputs.key || '' }}
               run: |
                   set -euo pipefail

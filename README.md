@@ -17,8 +17,10 @@ The documentation of every part of Porelo as one site: **<https://porelo-ai.gith
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install --no-deps --require-hashes -r build/requirements.txt
-.venv/bin/python build/site.py --out /tmp/site                     # from GitHub, as the workflow does
-.venv/bin/python build/site.py --out /tmp/site --local core=../porelo --project-yml ../porelo-project/project.yml
+bash build/mermaid.sh /tmp/mermaid                                 # the script that draws the diagrams
+.venv/bin/python build/site.py --out /tmp/site --mermaid /tmp/mermaid      # from GitHub, as the workflow does
+.venv/bin/python build/site.py --out /tmp/site --mermaid /tmp/mermaid --local core=../porelo \
+    --project-yml ../porelo-project/project.yml
 .venv/bin/zensical serve --config-file /tmp/site/mkdocs.yml
 ```
 
@@ -38,6 +40,8 @@ python3 -m venv .venv && .venv/bin/pip install --no-deps --require-hashes -r bui
   commit the section was built from.
 - **A repository's decisions stay in the repository:** `doc/decisions.md` is left out of the site and its `nav`, and
   a link to it points at that file in its repository, the same way.
+- **A Mermaid block is drawn as a diagram**, by a script the site serves itself: `build/mermaid.properties` pins it and
+  only a page with a diagram loads it, so no reader's browser asks a third party for it.
 - **When:** every night and by hand, always; every hour, only when a default branch moved since what the site
   shows (`parts.json` on the site says what that is).
 
@@ -45,7 +49,8 @@ python3 -m venv .venv && .venv/bin/pip install --no-deps --require-hashes -r bui
 `pages.py` beside it; the menu's tabs, the home page's ways in and the theme are the tables `build/groups.yml`,
 `build/ways-in.yml` and `build/theme.yml`, and a missing key, an unknown key or a wrong type in one stops the build,
 naming the file and the key. `.github/workflows/site.yml` runs it, builds with Zensical, strict, checks
-with `build/check_images.py` that every image a page shows is in the site, and publishes with GitHub Pages. Zensical
+with `build/check_images.py` that every image a page shows is in the site and with `build/check_diagrams.py` that every
+diagram is drawn by the site's own script, and publishes with GitHub Pages. Zensical
 reads the `mkdocs.yml` the collector writes; the theme is Material's, by configuration alone: a tab per kind of part
 (porelo, agents, build readers, messaging, ui, host, internal), each repository a section beneath its tab, search,
 light or dark as the reader's system says, and tables that wrap. A tab that shows more than one repository opens on
@@ -67,9 +72,10 @@ else.
   that name it.
 - **An hourly run builds only when something moved:** the last build's manifest is kept in the Actions cache, and
   a run that finds the same one has nothing to do.
-- **Packages from the cache, only the newest entry of each:** Maven's local repository, the wrapper's Maven and the
-  pinned Python packages are kept in the Actions cache, each keyed by the file that pins it. A job of its own, which
-  fetches and runs nothing else, holds Actions: write only to delete every entry older than the newest.
+- **Packages from the cache, only the newest entry of each:** Maven's local repository, the wrapper's Maven, the
+  pinned Python packages and the script that draws the diagrams are kept in the Actions cache, each keyed by the
+  file that pins it. A job of its own, which fetches and runs nothing else, holds Actions: write only to delete
+  every entry older than the newest.
 
 ## Contributing
 

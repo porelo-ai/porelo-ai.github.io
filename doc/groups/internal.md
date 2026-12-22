@@ -3,6 +3,7 @@
 How Porelo itself is made, for someone who wants to work on it.
 
 - **The tools** its repositories build and test with.
+- **The contracts** its parts, and programs of others, speak to each other by.
 - **The rules** of the project as a whole.
 - **Nothing here is needed to use Porelo.**
 
@@ -19,4 +20,5 @@ by itself, under `org.fuin.porelo`; [Contributing](../../porelo-project/contribu
 ## How it works
 
 The build tools are Java programs every repository's build runs: one rents test machines, one checks a release and
-the shared rules. The project's own pages hold its decisions and how its repositories are tested.
+the shared rules. The contracts hold every interface Porelo defines, each written once, with the code generated from
+it. The project's own pages hold its decisions and how its repositories are tested.
