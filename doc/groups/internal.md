@@ -4,6 +4,7 @@ How Porelo itself is made, for someone who wants to work on it.
 
 - **The tools** its repositories build and test with.
 - **The contracts** its parts, and programs of others, speak to each other by.
+- **The journeys** that play how people work with Porelo on the real product.
 - **The rules** of the project as a whole.
 - **Nothing here is needed to use Porelo.**
 

@@ -35,4 +35,5 @@
   members:
     - {name: "buildtools", label: "buildtools", title: "Build tools"}
     - {name: "contracts", label: "contracts", title: "Contracts"}
+    - {name: "journeys", label: "journeys", title: "Journeys"}
     - {name: "porelo-project", label: "porelo project", title: "Porelo project"}
