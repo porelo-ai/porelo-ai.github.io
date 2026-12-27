@@ -1,4 +1,4 @@
-# Build readers
+# Build Readers
 
 A build reader lets an agent see how the build of its push went, on a build server it cannot see itself.
 

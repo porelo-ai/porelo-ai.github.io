@@ -10,7 +10,7 @@ The documentation of every part of Porelo as one site: **<https://porelo-ai.gith
 - **Each repository keeps its documentation in its own `doc/`**, where its code is, and checks it there.
 - **This repository only collects it**; written here are only how the site is put together, its home page and the
   tabs' overviews.
-- **On the site within the hour:** a page added to porelo's `doc/` appears in porelo's tab within the hour of its
+- **On the site within the hour:** a page added to porelo's `doc/` appears in the tab *Porelo* within the hour of its
   push.
 
 ## Building it on your own computer
@@ -52,7 +52,7 @@ naming the file and the key. `.github/workflows/site.yml` runs it, builds with Z
 diagram is drawn by the site's own script and with `build/check_hosts.py` that no page loads anything from another
 host, and publishes with GitHub Pages. Zensical reads the `mkdocs.yml` the collector writes; the theme is Material's,
 by configuration but for one template, `build/theme/partials/source.html`, the link to GitHub: a tab per kind of part
-(porelo, agents, build readers, messaging, Apps, host, internal), each repository a section beneath its tab, search,
+(Porelo, Agents, Build Readers, Messaging, Apps, Host, Internal), each repository a section beneath its tab, search,
 light or dark as the reader's system says, and tables that wrap. A tab that shows more than one repository opens on an
 overview: its text is `doc/groups/<tab>.md` here, or `<page>.md` where `build/groups.yml` gives the tab a `page`, a
 page that says what the group is for, how its parts are installed and, last, how it works, and the collector puts a

@@ -5,39 +5,38 @@
 # A tab that shows more than one repository opens on an overview of its own: its text is doc/groups/<tab>.md, and the
 # collector puts a line per repository, with its title and its description from project.yml, where the file's
 # repositories marker stands. Each member is a repository's name, its menu label and its title.
-# Two keys may be left out: a tab's `page` is its overview's address and file name where the tab's own name is not, and
-# a member's `part` is its name in the home page's table of the parts where that is not the repository's.
-- tab: "porelo"
+# The home page's table of the parts names each by its menu label too. An overview's address and file name are its tab's
+# name in small letters with hyphens, or the tab's `page`, the one key that may be left out.
+- tab: "Porelo"
   members:
-    - {name: "core", label: "porelo", title: "Porelo"}
-- tab: "agents"
+    - {name: "core", label: "Porelo", title: "Porelo"}
+- tab: "Agents"
   members:
-    - {name: "claude", label: "claude code", title: "Claude Code"}
-    - {name: "pi", label: "pi", title: "Pi"}
-    - {name: "omp", label: "omp", title: "Oh My Pi"}
-    - {name: "codex", label: "codex", title: "Codex"}
-    - {name: "agy", label: "agy", title: "Antigravity"}
-- tab: "build readers"
+    - {name: "claude", label: "Claude Code", title: "Claude Code"}
+    - {name: "pi", label: "Pi", title: "Pi"}
+    - {name: "omp", label: "Oh My Pi", title: "Oh My Pi"}
+    - {name: "codex", label: "Codex", title: "Codex"}
+    - {name: "agy", label: "Antigravity", title: "Antigravity"}
+- tab: "Build Readers"
   members:
-    - {name: "github", label: "github", title: "GitHub and Forgejo"}
-    - {name: "bitbucket", label: "bitbucket", title: "Bitbucket"}
-    - {name: "jenkins", label: "jenkins", title: "Jenkins"}
-- tab: "messaging"
+    - {name: "github", label: "GitHub", title: "GitHub and Forgejo"}
+    - {name: "bitbucket", label: "Bitbucket", title: "Bitbucket"}
+    - {name: "jenkins", label: "Jenkins", title: "Jenkins"}
+- tab: "Messaging"
   members:
-    - {name: "matrix", label: "matrix", title: "Matrix"}
-    - {name: "sluice", label: "sluice", title: "Sluice"}
+    - {name: "matrix", label: "Matrix", title: "Matrix"}
+    - {name: "sluice", label: "Sluice", title: "Sluice"}
 - tab: "Apps"
   page: "ui"
   members:
-    - {name: "frontend", label: "Porelo Control Tower", title: "Porelo Control Tower",
-       part: "Porelo Control Tower"}
-    - {name: "intellij", label: "intellij", title: "IntelliJ"}
-- tab: "host"
+    - {name: "frontend", label: "Porelo Control Tower", title: "Porelo Control Tower"}
+    - {name: "intellij", label: "IntelliJ", title: "IntelliJ"}
+- tab: "Host"
   members:
-    - {name: "host", label: "host", title: "Host"}
-- tab: "internal"
+    - {name: "host", label: "Host", title: "Host"}
+- tab: "Internal"
   members:
-    - {name: "buildtools", label: "buildtools", title: "Build tools"}
-    - {name: "contracts", label: "contracts", title: "Contracts"}
-    - {name: "journeys", label: "journeys", title: "Journeys"}
-    - {name: "porelo-project", label: "porelo project", title: "Porelo project"}
+    - {name: "buildtools", label: "Build Tools", title: "Build Tools"}
+    - {name: "contracts", label: "Contracts", title: "Contracts"}
+    - {name: "journeys", label: "Journeys", title: "Journeys"}
+    - {name: "porelo-project", label: "Porelo Project", title: "Porelo Project"}

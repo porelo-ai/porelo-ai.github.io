@@ -212,21 +212,18 @@ class TablesTest(unittest.TestCase):
                     table.write(text)
                 self.assertTrue(reader(path))
 
-    def test_a_group_may_name_its_own_address_and_a_part_its_own_name_and_nothing_else_is_optional(self):
+    def test_a_group_may_name_its_own_address_and_nothing_else_is_optional(self):
         with tempfile.TemporaryDirectory() as out:
             path = os.path.join(out, "groups.yml")
             with open(path, "w", encoding="utf-8") as table:
                 table.write("- tab: Tab\n  page: kept\n  members:\n"
-                            "    - {name: x, label: X, title: X, part: The X}\n    - {name: y, label: y, title: Y}\n"
+                            "    - {name: x, label: X, title: X}\n    - {name: y, label: y, title: Y}\n"
                             "- tab: other\n  members:\n    - {name: z, label: z, title: Z}\n")
             self.assertEqual(made.read_pages(path), {"Tab": "kept"})
-            self.assertEqual(made.read_part_names(path), {"x": "The X"})
             self.assertEqual(made.read_groups(path)[1], ("other", [("z", "z", "Z")]))
-        for text, key in ((self.GROUPS.replace("- tab: a", "- tab: a\n  page: [p]"), "page"),
-                          (self.GROUPS.replace("title: X", "title: X, part: 3"), "part")):
-            said = self.refused(made.read_groups, "groups.yml", text)
-            self.assertIn("groups.yml", said)
-            self.assertIn(key, said)
+        said = self.refused(made.read_groups, "groups.yml", self.GROUPS.replace("- tab: a", "- tab: a\n  page: [p]"))
+        self.assertIn("groups.yml", said)
+        self.assertIn("page", said)
 
     def test_a_key_that_is_missing_stops_the_build_naming_file_and_key(self):
         for reader, file, text, key in (
@@ -519,7 +516,7 @@ class MenuTest(unittest.TestCase):
 
     # Groups of the test's own: a change to the site's real groups changes no outcome here. A case that needs other
     # groups patches them again inside.
-    GROUPS = [("porelo", [("core", "core", "Core")]),
+    GROUPS = [("Porelo", [("core", "core", "Core")]),
               ("agents", [("claude", "claude", "Claude Code"), ("pi", "pi", "Pi")]),
               ("tools", [("x", "x", "X"), ("y", "y", "Y")])]
 
@@ -557,7 +554,7 @@ class MenuTest(unittest.TestCase):
     def test_the_menu_is_a_tab_per_kind_of_part_with_each_repository_a_section(self):
         # Groups of the test's own: a repository added to the site's groups breaks nothing here. The tab porelo opens
         # on its one part's pages; a tab with several parts on its overview; one with a single part taken, on that part.
-        groups = [("porelo", [("a", "a", "A")]),
+        groups = [("Porelo", [("a", "a", "A")]),
                   ("pair", [("b", "b label", "B"), ("c", "c", "C")]),
                   ("half", [("d", "d", "D"), ("e", "e", "E")]),
                   ("none", [("f", "f", "F")])]
@@ -565,7 +562,7 @@ class MenuTest(unittest.TestCase):
             config, _, _ = self.config(["c", "a", "d", "b"])
 
         self.assertEqual(config["nav"], [
-            {"porelo": ["a/index.md"]},
+            {"Porelo": ["a/index.md"]},
             {"pair": ["groups/pair/index.md", {"b label": ["b/index.md"]}, {"c": ["c/index.md"]}]},
             {"half": [{"d": ["d/index.md"]}]},
         ])
@@ -588,17 +585,17 @@ class MenuTest(unittest.TestCase):
             {"tools": ["groups/kept/index.md", {"x": ["x/index.md"]}, {"y": ["y/index.md"]}]}])
         self.assertEqual(sorted(overviews), ["kept"])
 
-    def test_the_home_page_lists_a_part_under_the_name_it_is_given_and_any_other_under_its_repositorys(self):
+    def test_the_home_page_lists_a_part_under_its_menu_name(self):
         parts = [{"name": name, "first": f"{name}/index.md", "description": "what", "ref": "main", "commit": "0" * 40}
-                 for name in ("x", "y")]
-        with tempfile.TemporaryDirectory() as out, mock.patch.object(made, "PART_NAMES", {"x": "The X"}):
+                 for name in ("claude", "new-mcp")]
+        with tempfile.TemporaryDirectory() as out:
             home = os.path.join(out, "home.md")
             with open(home, "w", encoding="utf-8") as file:
                 file.write(f"{made.WAYS_MARKER}\n\n{made.PARTS_MARKER}\n")
             text = made.landing(parts, out, home)
 
-        self.assertIn("| [The X](x/index.md) | what |", text)
-        self.assertIn("| [y](y/index.md) | what |", text)
+        self.assertIn("| [claude](claude/index.md) | what |", text)
+        self.assertIn("| [New MCP](new-mcp/index.md) | what |", text)
 
     def test_a_tab_of_several_repositories_without_its_text_fails_the_build(self):
         # Published as it was, the tab would open on a page with nothing to say what the group is.
@@ -630,12 +627,12 @@ class MenuTest(unittest.TestCase):
     def test_a_repository_no_group_names_is_a_tab_of_its_own_at_the_end(self):
         config, _, _ = self.config(["newcomer", "core"])
 
-        self.assertEqual(config["nav"], [{"porelo": ["core/index.md"]}, {"newcomer": ["newcomer/index.md"]}])
+        self.assertEqual(config["nav"], [{"Porelo": ["core/index.md"]}, {"Newcomer": ["newcomer/index.md"]}])
 
     def test_a_group_with_nothing_built_is_left_out(self):
         config, _, _ = self.config(["core", "pi"])
 
-        self.assertEqual([next(iter(tab)) for tab in config["nav"]], ["porelo", "agents"])
+        self.assertEqual([next(iter(tab)) for tab in config["nav"]], ["Porelo", "agents"])
 
     def test_the_landing_page_is_written_and_has_no_tab(self):
         config, written, _ = self.config(["core"])
