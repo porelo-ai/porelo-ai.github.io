@@ -18,9 +18,17 @@ checkout.
 
 ## How to install it
 
-Porelo runs on Linux (Ubuntu 26.04, Debian 13, and Fedora 43 and 44, and on Windows in a WSL distribution of one of
-them), from its own package repository: [Getting started](core/getting-started.md) gives the commands, from nothing to a first approved change.
-The window, the agents and the other parts each say on their own page how they are installed.
+Choose your computer:
+
+- **[Linux](frontend/linux.md)**: the app and Porelo itself both run directly on Ubuntu 26.04, Debian 13, Fedora 43 and
+  Fedora 44. To work in a terminal, without the app, follow [Getting started](core/getting-started.md), from nothing to
+  a first approved change.
+- **[Windows](frontend/windows.md)**: the app runs on Windows, and Porelo itself in a WSL distribution, where the app
+  sets it up.
+- **[macOS](frontend/macos.md)**: the app runs on a Mac with Apple silicon, and Porelo itself in a Lima VM the app sets
+  up.
+
+The agents and the other parts each say on their own page how they are installed.
 
 ## Where to read on
 
