@@ -63,6 +63,9 @@ ASSETS = (".png", ".svg", ".jpg", ".jpeg", ".gif", ".webp")
 # The maturity graphic the home page shows, kept here rather than taken from a repository the site reads.
 MATURITY = os.path.join(BUILD, "..", "doc", "images", "crazy-chicken.svg")
 
+# The script a Mac's app is fetched with, served at the root for the one line that runs it.
+INSTALL_MAC = os.path.join(SITE_DOC, "install-mac.sh")
+
 
 def has_diagram(text):
     """Whether a page has a Mermaid block; one shown as an example inside another fence is none."""
@@ -92,6 +95,7 @@ def assemble(out, project, local, fetched):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(os.path.join(docs, "images"))
     shutil.copyfile(MATURITY, os.path.join(docs, "images", "crazy-chicken.svg"))
+    shutil.copyfile(INSTALL_MAC, os.path.join(docs, "install-mac.sh"))
     shutil.copytree(os.path.join(fetched, "site"), docs, dirs_exist_ok=True)
     shutil.copyfile(FONTS, os.path.join(docs, "fonts", "fonts.css"))
     # Every repository read, with or without doc/: what an hourly run compares, so one with nothing to show does not

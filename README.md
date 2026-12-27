@@ -43,6 +43,8 @@ bash build/fetch.sh /tmp/fetched                                   # the fonts a
 - **A Mermaid block is drawn as a diagram**; only a page with one loads the script that draws it.
 - **A reader's browser asks no third party:** the site serves its fonts and that script itself, pinned in
   `build/fetched.properties` and fetched by `build/fetch.sh`, each with its license beside it.
+- **The script that gets the app for a Mac** is `doc/install-mac.sh`, served as `/install-mac.sh`; it runs in macOS's own
+  bash 3.2 and checks what it downloads before it opens it.
 
 `build/site.py` does the collecting, with `sources.py` (the repositories and `project.yml`), `links.py`, `nav.py` and
 `pages.py` beside it; the menu's tabs, the home page's ways in and the theme are the tables `build/groups.yml`,
