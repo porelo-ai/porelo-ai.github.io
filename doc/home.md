@@ -18,6 +18,7 @@ checkout.
 
 ## How to install it
 
+You install *Porelo Control Tower*, the app that shows you what your agents do, and Porelo itself, which runs them.
 Choose your computer:
 
 - **[Linux](frontend/linux.md)**: the app and Porelo itself both run directly on Ubuntu 26.04, Debian 13, Fedora 43 and

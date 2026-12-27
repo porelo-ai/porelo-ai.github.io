@@ -129,7 +129,8 @@ def fetch(name, url, where):
 
 def read_table(path, shape):
     """The YAML file at `path`, stopping the build, naming the file and the key, on a key missing, a key unknown or a
-    value of the wrong type. A shape is a type, a one-element list of the shape of each item, or a dict of key to shape.
+    value of the wrong type. A shape is a type, a one-element list of the shape of each item, or a dict of key to shape,
+    where a key ending in `?` may be left out.
     """
     with open(path, encoding="utf-8") as file:
         value = yaml.safe_load(file)
@@ -141,12 +142,15 @@ def read_table(path, shape):
         if isinstance(shape, dict):
             if not isinstance(value, dict):
                 stop(where, f"must be a mapping, not {type(value).__name__}")
-            for key in shape.keys() - value.keys():
-                stop(where, f"lacks the key {key}")
-            for key in value.keys() - shape.keys():
+            known = {key.removesuffix("?"): each for key, each in shape.items()}
+            for key in known.keys() - value.keys():
+                if f"{key}?" not in shape:
+                    stop(where, f"lacks the key {key}")
+            for key in value.keys() - known.keys():
                 stop(where, f"has the unknown key {key}")
-            for key, each in shape.items():
-                check(value[key], each, f"{where}.{key}" if where else key)
+            for key, each in known.items():
+                if key in value:
+                    check(value[key], each, f"{where}.{key}" if where else key)
         elif isinstance(shape, list):
             if not isinstance(value, list) or not value:
                 stop(where, "must be a list with an entry")

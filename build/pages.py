@@ -14,7 +14,7 @@ BUILD = os.path.dirname(os.path.abspath(__file__))
 GROUPS_FILE = os.path.join(BUILD, "groups.yml")
 WAYS_IN_FILE = os.path.join(BUILD, "ways-in.yml")
 
-GROUPS_SHAPE = [{"tab": str, "members": [{"name": str, "label": str, "title": str}]}]
+GROUPS_SHAPE = [{"tab": str, "page?": str, "members": [{"name": str, "label": str, "title": str, "part?": str}]}]
 WAYS_IN_SHAPE = [{"heading": str, "title": str, "page": str, "what": str}]
 
 
@@ -24,12 +24,24 @@ def read_groups(path=GROUPS_FILE):
             for group in read_table(path, GROUPS_SHAPE)]
 
 
+def read_pages(path=GROUPS_FILE):
+    """The address of the overview of each tab that names one, by tab."""
+    return {group["tab"]: group["page"] for group in read_table(path, GROUPS_SHAPE) if "page" in group}
+
+
+def read_part_names(path=GROUPS_FILE):
+    """The name in the home page's table of the parts of each repository that has one of its own there."""
+    return {m["name"]: m["part"] for group in read_table(path, GROUPS_SHAPE) for m in group["members"] if "part" in m}
+
+
 def read_ways_in(path=WAYS_IN_FILE):
     """Each way in as (heading, title, page, what)."""
     return [(w["heading"], w["title"], w["page"], w["what"]) for w in read_table(path, WAYS_IN_SHAPE)]
 
 
 GROUPS = read_groups()
+PAGES = read_pages()
+PART_NAMES = read_part_names()
 
 # Here, so the texts are read and changed as pages; each is written as the page groups/<tab>/index.md of the site.
 OVERVIEWS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "doc", "groups")
@@ -38,7 +50,8 @@ MARKER = "<!-- the repositories -->"
 
 
 def slug(tab):
-    return tab.replace(" ", "-")
+    """The tab's name in the address of its overview and in its text's file name."""
+    return PAGES.get(tab, tab.replace(" ", "-"))
 
 
 def grouped(sections, described, overviews=None):
@@ -133,6 +146,7 @@ def landing(built, docs, home=None):
     lines = ["| Part | What it is | Taken from |", "|---|---|---|"]
     for part in built:
         source_ref = f"`{part['ref']}` at `{part['commit'][:12]}`"
-        lines.append(f"| [{part['name']}]({part['first']}) | {part['description']} | {source_ref} |")
+        name = PART_NAMES.get(part["name"], part["name"])
+        lines.append(f"| [{name}]({part['first']}) | {part['description']} | {source_ref} |")
     text = text.replace(WAYS_MARKER, "\n".join(ways_in(docs)).rstrip("\n"))
     return text.replace(PARTS_MARKER, "\n".join(lines))

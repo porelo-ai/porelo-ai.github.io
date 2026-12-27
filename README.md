@@ -52,12 +52,13 @@ naming the file and the key. `.github/workflows/site.yml` runs it, builds with Z
 diagram is drawn by the site's own script and with `build/check_hosts.py` that no page loads anything from another
 host, and publishes with GitHub Pages. Zensical reads the `mkdocs.yml` the collector writes; the theme is Material's,
 by configuration but for one template, `build/theme/partials/source.html`, the link to GitHub: a tab per kind of part
-(porelo, agents, build readers, messaging, ui, host, internal), each repository a section beneath its tab, search,
-light or dark as the reader's system says, and tables that wrap. A tab that shows more than one repository opens on
-an overview: its text is `doc/groups/<tab>.md` here, a page that says what the group is for, how its parts are
-installed and, last, how it works, and the collector puts a line per repository with its description from
-`project.yml` where the page's `<!-- the repositories -->` stands. The home page's text is `doc/home.md`, in the same
-order; the collector puts a way in for each kind of reader and the table of the parts at its two markers.
+(porelo, agents, build readers, messaging, Apps, host, internal), each repository a section beneath its tab, search,
+light or dark as the reader's system says, and tables that wrap. A tab that shows more than one repository opens on an
+overview: its text is `doc/groups/<tab>.md` here, or `<page>.md` where `build/groups.yml` gives the tab a `page`, a
+page that says what the group is for, how its parts are installed and, last, how it works, and the collector puts a
+line per repository with its description from `project.yml` where the page's `<!-- the repositories -->` stands. The
+home page's text is `doc/home.md`, in the same order; the collector puts a way in for each kind of reader and the
+table of the parts at its two markers.
 
 ## What the workflow may do
 

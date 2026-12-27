@@ -5,6 +5,8 @@
 # A tab that shows more than one repository opens on an overview of its own: its text is doc/groups/<tab>.md, and the
 # collector puts a line per repository, with its title and its description from project.yml, where the file's
 # repositories marker stands. Each member is a repository's name, its menu label and its title.
+# Two keys may be left out: a tab's `page` is its overview's address and file name where the tab's own name is not, and
+# a member's `part` is its name in the home page's table of the parts where that is not the repository's.
 - tab: "porelo"
   members:
     - {name: "core", label: "porelo", title: "Porelo"}
@@ -24,9 +26,11 @@
   members:
     - {name: "matrix", label: "matrix", title: "Matrix"}
     - {name: "sluice", label: "sluice", title: "Sluice"}
-- tab: "ui"
+- tab: "Apps"
+  page: "ui"
   members:
-    - {name: "frontend", label: "frontend", title: "The window"}
+    - {name: "frontend", label: "Porelo Control Tower", title: "Porelo Control Tower",
+       part: "Porelo Control Tower"}
     - {name: "intellij", label: "intellij", title: "IntelliJ"}
 - tab: "host"
   members:
