@@ -1,0 +1,9 @@
+# The first tab: a way through the documentation by how you use Porelo, before the tabs that hold the repositories. Its
+# pages are written here, in doc/start/, since no repository's code is behind them; they lead to the repositories' pages
+# and repeat none. The first page is the tab's own.
+tab: "Start here"
+pages:
+  - {page: "index.md", label: "Which stage fits you?"}
+  - {page: "computer.md", label: "1. Your computer"}
+  - {page: "host.md", label: "2. The host"}
+  - {page: "cloud.md", label: "3. The cloud (coming soon)"}

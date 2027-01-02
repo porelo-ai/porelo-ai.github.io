@@ -14,6 +14,9 @@ BUILD = os.path.dirname(os.path.abspath(__file__))
 GROUPS_FILE = os.path.join(BUILD, "groups.yml")
 WAYS_IN_FILE = os.path.join(BUILD, "ways-in.yml")
 
+START_FILE = os.path.join(BUILD, "start.yml")
+START_SHAPE = {"tab": str, "pages": [{"page": str, "label": str}]}
+
 GROUPS_SHAPE = [{"tab": str, "page?": str, "members": [{"name": str, "label": str, "title": str}]}]
 WAYS_IN_SHAPE = [{"heading": str, "title": str, "page": str, "what": str}]
 
@@ -121,6 +124,22 @@ def site_pages(doc=None):
     where = doc or SITE_DOC
     return sorted(name for name in os.listdir(where)
                   if name.endswith(".md") and name != "home.md" and os.path.isfile(os.path.join(where, name)))
+
+
+# The pages of the first tab, each with its text in doc/start/.
+START = os.path.join(SITE_DOC, "start")
+
+
+def start_tab(path=START_FILE, where=None):
+    """The first tab as its menu entry and its pages' file names; every page named is there, and none is unnamed."""
+    table = read_table(path, START_SHAPE)
+    named = [entry["page"] for entry in table["pages"]]
+    there = [name for name in os.listdir(where or START) if name.endswith(".md")]
+    if sorted(named) != sorted(there):
+        raise SystemExit(f"{os.path.relpath(path)} names {', '.join(sorted(named))}, "
+                         f"but doc/start/ holds {', '.join(sorted(there))}")
+    return {table["tab"]: [f"start/{entry['page']}" if entry["page"] == "index.md"
+                           else {entry["label"]: f"start/{entry['page']}"} for entry in table["pages"]]}, named
 
 
 WAYS_IN = read_ways_in()

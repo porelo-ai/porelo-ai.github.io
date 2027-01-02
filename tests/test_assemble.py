@@ -561,7 +561,7 @@ class MenuTest(unittest.TestCase):
         with mock.patch.object(made, "GROUPS", groups):
             config, _, _ = self.config(["c", "a", "d", "b"])
 
-        self.assertEqual(config["nav"], [
+        self.assertEqual(config["nav"][1:], [
             {"Porelo": ["a/index.md"]},
             {"pair": ["groups/pair/index.md", {"b label": ["b/index.md"]}, {"c": ["c/index.md"]}]},
             {"half": [{"d": ["d/index.md"]}]},
@@ -581,7 +581,7 @@ class MenuTest(unittest.TestCase):
         with mock.patch.object(made, "PAGES", {"tools": "kept"}):
             config, _, overviews = self.config(["x", "y"])
 
-        self.assertEqual(config["nav"], [
+        self.assertEqual(config["nav"][1:], [
             {"tools": ["groups/kept/index.md", {"x": ["x/index.md"]}, {"y": ["y/index.md"]}]}])
         self.assertEqual(sorted(overviews), ["kept"])
 
@@ -627,18 +627,33 @@ class MenuTest(unittest.TestCase):
     def test_a_repository_no_group_names_is_a_tab_of_its_own_at_the_end(self):
         config, _, _ = self.config(["newcomer", "core"])
 
-        self.assertEqual(config["nav"], [{"Porelo": ["core/index.md"]}, {"Newcomer": ["newcomer/index.md"]}])
+        self.assertEqual(config["nav"][1:], [{"Porelo": ["core/index.md"]}, {"Newcomer": ["newcomer/index.md"]}])
 
     def test_a_group_with_nothing_built_is_left_out(self):
         config, _, _ = self.config(["core", "pi"])
 
-        self.assertEqual([next(iter(tab)) for tab in config["nav"]], ["Porelo", "agents"])
+        self.assertEqual([next(iter(tab)) for tab in config["nav"][1:]], ["Porelo", "agents"])
+
+    def test_the_first_tab_holds_the_ways_through_the_site(self):
+        menu, named = made.start_tab()
+        (tab, entries), = menu.items()
+        self.assertEqual(tab, "Start here")
+        self.assertEqual(entries[0], "start/index.md")
+        self.assertEqual(len(entries), len(named))
+
+    def test_a_page_the_first_tab_does_not_name_stops_the_build(self):
+        with tempfile.TemporaryDirectory() as where:
+            for name in ("index.md", "computer.md", "host.md", "cloud.md", "forgotten.md"):
+                with open(os.path.join(where, name), "w", encoding="utf-8") as page:
+                    page.write("# A page\n")
+            with self.assertRaisesRegex(SystemExit, "forgotten.md"):
+                made.start_tab(where=where)
 
     def test_the_landing_page_is_written_and_has_no_tab(self):
         config, written, _ = self.config(["core"])
 
         self.assertTrue(written)
-        self.assertNotIn("index.md", str(config["nav"]).replace("core/index.md", ""))
+        self.assertNotIn("index.md", str(config["nav"][1:]).replace("core/index.md", ""))
         self.assertEqual(config["not_in_nav"].split(), ["/index.md", "/github-app-own.md", "/github-app.md"])
 
 

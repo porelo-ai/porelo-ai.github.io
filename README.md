@@ -47,8 +47,8 @@ bash build/fetch.sh /tmp/fetched                                   # the fonts a
   Windows PowerShell 5.1 and newer. Each is served at the site's root and checks what it downloads before it uses it.
 
 `build/site.py` does the collecting, with `sources.py` (the repositories and `project.yml`), `links.py`, `nav.py` and
-`pages.py` beside it; the menu's tabs, the home page's ways in and the theme are the tables `build/groups.yml`,
-`build/ways-in.yml` and `build/theme.yml`, and a missing key, an unknown key or a wrong type in one stops the build,
+`pages.py` beside it; the menu's tabs, its first tab, the home page's ways in and the theme are the tables
+`build/groups.yml`, `build/start.yml`, `build/ways-in.yml` and `build/theme.yml`, and a missing key, an unknown key or a wrong type in one stops the build,
 naming the file and the key. `.github/workflows/site.yml` runs it, builds with Zensical, strict, checks with
 `build/check_images.py` that every image a page shows is in the site, with `build/check_diagrams.py` that every
 diagram is drawn by the site's own script and with `build/check_hosts.py` that no page loads anything from another

@@ -2,8 +2,9 @@
 
 How the site of all Porelo documentation is put together.
 
-- **No page is written here**: documentation lives in the `doc/` of the repository whose code it describes, and
-  this repository only collects, orders and publishes it.
+- **No page is written here**, but for the home page, the tabs' overviews and the ways through the site in `doc/start/`:
+  documentation lives in the `doc/` of the repository whose code it describes, and this repository only collects, orders
+  and publishes it. A page in `doc/start/` leads to those pages and repeats none.
 - **Before a commit, build the site** with `build/site.py` and `mkdocs build --strict`, as the README shows.
 - **Two tests read this repository's own files, and the Shared rules workflow runs them by name**:
   `tests/test_documents_groups.py` (a text in `doc/groups/` for each tab that can hold several repositories, and the

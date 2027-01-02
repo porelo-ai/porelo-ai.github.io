@@ -26,7 +26,7 @@ import yaml
 
 from links import left_out, relinked
 from nav import first_page, nav_of
-from pages import BUILD, SITE_DOC, grouped, landing, site_pages
+from pages import BUILD, SITE_DOC, START, grouped, landing, site_pages, start_tab
 from sources import ORG, SITE_URL, fetch, git, log, parts, project_yml, read_table, unread_stops
 
 THEME_FILE = os.path.join(BUILD, "theme.yml")
@@ -152,6 +152,10 @@ def assemble(out, project, local, fetched):
     own = site_pages()
     for page in own:
         shutil.copyfile(os.path.join(SITE_DOC, page), os.path.join(docs, page))
+    first_tab, start = start_tab()
+    os.makedirs(os.path.join(docs, "start"))
+    for page in start:
+        shutil.copyfile(os.path.join(START, page), os.path.join(docs, "start", page))
     with open(os.path.join(docs, "index.md"), "w", encoding="utf-8") as index:
         index.write(landing(built, docs))
     with open(os.path.join(docs, "parts.json"), "w", encoding="utf-8") as manifest:
@@ -169,7 +173,7 @@ def assemble(out, project, local, fetched):
               "markdown_extensions": ["tables", "admonition", "attr_list", {"toc": {"permalink": True}}, DIAGRAMS],
               # The landing page is the site's root, where the title leads, and no tab of its own; the site's own
               # pages are reached from it, in no tab either.
-              "strict": True, "not_in_nav": "\n".join(["/index.md", *(f"/{page}" for page in own)]), "nav": nav}
+              "strict": True, "not_in_nav": "\n".join(["/index.md", *(f"/{page}" for page in own)]), "nav": [first_tab, *nav]}
     with open(os.path.join(out, "mkdocs.yml"), "w", encoding="utf-8") as file:
         yaml.safe_dump(config, file, sort_keys=False, allow_unicode=True)
     return built

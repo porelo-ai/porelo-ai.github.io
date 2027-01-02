@@ -16,6 +16,15 @@ For example, a test in your repository fails: `porelo task start --agent claude`
 container, it fixes the test there, and `porelo approve` shows you its change and asks before it reaches your
 checkout.
 
+## Where to start
+
+- **[Your computer](start/computer.md)**: you work alone, from the installation to your first approved change and on to
+  several agents.
+- **[The host](start/host.md)**: a server for your agents, for you alone or for several people.
+- **[The cloud](start/cloud.md)**: a whole team on the same work. Coming soon.
+
+Not sure? [Which stage fits you?](start/index.md)
+
 ## How to install it
 
 You install *Porelo Control Tower*, the app that shows you what your agents do, and Porelo itself, which runs them.
